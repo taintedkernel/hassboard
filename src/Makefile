@@ -12,8 +12,8 @@ LDFLAGS=-L$(HOME)/rpi-rgb-led-matrix/lib -lpthread -lrt -lm -lmosquitto -lrgbmat
 INCDIR=-I$(HOME)/rpi-rgb-led-matrix/include -I./include
 
 # sources
-OBJECTS=smartgirder.o widget.o display.o dashboard.o mqtt.o logger.o secrets.o datetime.o dynamicwidget.o widgetmanager.o font.o weatherwidget.o weather.o
-HEADERS=widget.h display.h dashboard.h mqtt.h logger.h secrets.h datetime.h dynamicwidget.h widgetmanager.h font.h weatherwidget.h weather.h icons.h
+OBJECTS=smartgirder.o widget.o display.o dashboard.o mqtt.o logger.o secrets.o datetime.o dynamicwidget.o widgetmanager.o font.o weather.o
+HEADERS=widget.h display.h dashboard.h mqtt.h logger.h secrets.h datetime.h dynamicwidget.h widgetmanager.h font.h weatherwidget.h weather.h icons.h animatedwidget.h
 
 # output
 BINARIES=smartgirder
@@ -39,7 +39,7 @@ smartgirder: smartgirder.o $(OBJECTS)
 smartgirder.o : smartgirder.cpp include/dashboard.h include/logger.h include/display.h include/mqtt.h include/widget.h
 	$(CXX) $(INCDIR) $(CXXFLAGS) -c -o $@ $<
 
-dashboard.o : dashboard.cpp weatherwidget.cpp dynamicwidget.cpp weather.cpp include/dashboard.h include/logger.h include/widget.h include/icons.h include/mqtt.h include/weatherwidget.h include/weather.h include/dynamicwidget.h
+dashboard.o : dashboard.cpp dynamicwidget.cpp weather.cpp include/dashboard.h include/logger.h include/widget.h include/icons.h include/mqtt.h include/weatherwidget.h include/weather.h include/dynamicwidget.h
 	$(CXX) $(INCDIR) $(CXXFLAGS) -c -o $@ $<
 
 widgetmanager.o : widgetmanager.cpp include/widgetmanager.h include/widget.h include/dashboard.h
@@ -52,9 +52,6 @@ dynamicwidget.o: dynamicwidget.cpp include/dynamicwidget.h include/datetime.h in
 	$(CXX) $(INCDIR) $(CXXFLAGS) -c -o $@ $<
 
 weather.o: weather.cpp include/weather.h include/icons.h
-	$(CXX) $(INCDIR) $(CXXFLAGS) -c -o $@ $<
-
-weatherwidget.o: weatherwidget.cpp include/weatherwidget.h include/dynamicwidget.h include/weather.h include/logger.h include/datetime.h
 	$(CXX) $(INCDIR) $(CXXFLAGS) -c -o $@ $<
 
 display.o : display.cpp include/display.h include/logger.h include/widget.h include/datetime.h include/font.h
