@@ -34,6 +34,8 @@ class DropConfig
 //
 // Use some preprocessor tricks to handle all definitions here
 //
+// Source: https://github.com/home-assistant/core/blob/dev/homeassistant/components/nws/const.py
+//
 #define WEATHER_CONF \
 X(WEATHER_UNDEFINED, "undefined", \
   "undefined", UNDEFINED_TIME) \

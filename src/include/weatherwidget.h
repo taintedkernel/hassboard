@@ -44,7 +44,8 @@ private:
 // of these may be dynamic in the future
 // based upon real-time sensor data.
 //
-class RainAnimation : public DropAnimation, AnimationBase
+class RainAnimation :
+    public DropAnimation, AnimationBase
 {
 public:
   uint8_t boundWidth;
@@ -80,7 +81,7 @@ public:
     // _debug(__METHOD__);
     // for (auto i=0; i<columnDropHold.size(); i++) {
       // _debug("columnDropHold[%d]=%d", i, columnDropHold[i]);
-    // }    
+    // }
 
     // Try to space raindrops out to avoid clumping, which
     // tends to occur when using strictly random spacing.
@@ -108,7 +109,7 @@ public:
     // Mark off some rough boundries to prevent
     // other raindrops from spawning nearby
     // Note: This still needs to take into account dY
-    if (dX > bounds.xTop) 
+    if (dX > bounds.xTop)
       columnDropHold[dX-bounds.xTop-1] = size+2;
     columnDropHold[dX-bounds.xTop] = size+2;
     if (dX < bounds.xTop)
@@ -144,13 +145,14 @@ public:
   void updateAnimation()
   {
     updateDropAnimation();
-    for (auto i=0; i<columnDropHold.size(); i++) {
+    for (uint16_t i=0; i<columnDropHold.size(); i++) {
       columnDropHold[i] = std::max(columnDropHold[i] - 1, 0);
     }
   }
 };
 
-class LightningRainAnimation : public DropAnimation, AnimationBase
+class LightningRainAnimation :
+    public DropAnimation, AnimationBase
 {
 public:
   static const uint8_t numDrops = 16;
@@ -299,7 +301,8 @@ public:
 // "DropAnimation" base class, which does
 // most of the heavy lifting.
 //
-class SnowAnimation : public DropAnimation, AnimationBase
+class SnowAnimation :
+    public DropAnimation, AnimationBase
 {
 public:
   static const uint8_t numDrops = 12;
@@ -376,7 +379,7 @@ public:
   }
 
   // Find our weather enum type from a NWS condition
-  // string and update our widget based on that 
+  // string and update our widget based on that
   void updateWeather(const char *nws, bool daytime)
   {
     updateWeather(
@@ -392,26 +395,32 @@ public:
   void updateWeather(weatherType newWeather)
   {
     // Update our widget icon
+    if (newWeather == WEATHER_UNKNOWN) {
+      _warn("weather condition reported as unknown, using "
+          "previous condition");
+      return;
+    }
+
     weather = newWeather;
     updateIcon(
         weatherIconLookup(weather)
     );
-    
+
     // Make a copy of our icon image
     // Used in animation as a "background layer" reference
     if (iImageOrig)
       delete iImageOrig;
-    
+
     auto size = iWidth * iHeight * 3;
     iImageOrig = new uint8_t[size];
-  
+
     if (!iImageOrig) {
       _error(__METHOD_ARG__(weatherStr(weather)));
       _error("  unable to allocate buffer for icon "\
           "image, aborting!");
       return;
     }
-    
+
     // Copy the data
     memcpy((void *)iImageOrig, iImage, size);
 

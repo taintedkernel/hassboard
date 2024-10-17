@@ -252,7 +252,7 @@ protected:
   AnimatedConfig conf;
 
 public:
-  virtual GenericDrop* makeDrop(bool) {}
+  virtual GenericDrop* makeDrop(bool) { return NULL; }
 
   void configDrop(const AnimatedConfig& animConf)
   {
