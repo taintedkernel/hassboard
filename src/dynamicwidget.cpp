@@ -15,6 +15,8 @@ void MultilineWidget::checkUpdate() {
   checkTextUpdate();
 }
 
+// Check and update the text, if necessary
+// Swap between the first and second line of text
 void MultilineWidget::checkTextUpdate()
 {
   // _debug("checkTextUpdate @ %ld: last update=%ld", clock_ts(), lastUpdateTime);
@@ -32,29 +34,34 @@ void MultilineWidget::doTextUpdate()
   char *token, *str, *strFree;
   int i = 0;
 
-  // Abort if no text is set
-  if (strcmp(fullTextData, "") == 0)
-    return;
-
-  // Parse our text data, searching for newlines and track count
-  // When we find desired line, copy contents to our widget text
-  strFree = str = strdup(fullTextData);
-  while ((token = strsep(&str, "\n"))) {
-    if (i++ == currentTextLine) {
-      // _debug("dWidget: %s: updating text to %s", name, token);
-      strncpy(tData, token, WIDGET_TEXT_LEN);
-      break;
+  // Custom handling if no text is set
+  if (strcmp(fullTextData, "") == 0) {
+    strncpy(tData, "", WIDGET_TEXT_LEN);
+  }
+  else
+  {
+    // Parse our text data, searching for newlines and
+    // track count.  When we find the desired line, copy
+    // contents to our widget text
+    strFree = str = strdup(fullTextData);
+    while ((token = strsep(&str, "\n"))) {
+      if (i++ == currentTextLine) {
+        // _debug("dWidget: %s: updating text to %s", name, token);
+        strncpy(tData, token, WIDGET_TEXT_LEN);
+        break;
+      }
     }
+    free(strFree);
   }
 
-  free(strFree);
   render();
 }
 
 // Set widget text
 void MultilineWidget::setText(char *text)
 {
-  // _debug("dWidget %s: setting text to: %s", name, text);
+  _debug("MultilineWidget %s: setting text to: '%s'",
+      name, text);
   strncpy(fullTextData, text, WIDGET_TEXT_LEN);
   // Should we reset widget back to the first line when updating?
   currentTextLine = 0;
