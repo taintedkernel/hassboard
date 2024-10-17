@@ -45,8 +45,8 @@ uint8_t rowSpacing = 3;
 uint8_t rowOneStart = 1;
 uint8_t rowTwoStart = rowOneStart + FONT_DEFAULT_HEIGHT + rowSpacing;
 uint8_t rowThreeStart = rowTwoStart + FONT_DEFAULT_HEIGHT + rowSpacing;
-uint8_t rowCalendarStart = rowThreeStart + (FONT_DEFAULT_HEIGHT + rowSpacing) + 8;
-uint8_t rowWeatherAlertStart = rowCalendarStart + (FONT_DEFAULT_HEIGHT + rowSpacing);
+uint8_t rowCalendarStart = rowThreeStart + (FONT_DEFAULT_HEIGHT + rowSpacing) + 10;
+uint8_t rowWeatherAlertStart = rowCalendarStart + (FONT_DEFAULT_HEIGHT + rowSpacing - 1);
 
 // *TODO*: Wire up photocell and use to determine brightness
 // Control brightness by adjusting RGB values. Brightness is a
@@ -87,8 +87,8 @@ void setupDashboard()
 {
   _log("configuring dashboard");
 
-  // Row 1
-  // Living room temperature
+  // ---=== Small Widgets ===---
+  // Row 1, Col 1: Living room temperature
   widget = &wHouseTemp;
   widget->setOrigin(colOneStart, rowOneStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -100,7 +100,7 @@ void setupDashboard()
   // widget->setDebug(true);
   widgets.addWidget(widget);
 
-  // Living room dewpoint
+  // Row 1, Col 2: Living room dewpoint
   widget = &wHouseDewpoint;
   widget->setOrigin(colTwoStart, rowOneStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -112,8 +112,7 @@ void setupDashboard()
   // widget->setDebug(true);
   widgets.addWidget(widget);
 
-  // Row 2
-  // Rain gauge
+  // Row 2, Col 1: Rain gauge
   widget = &wOutdoorRainGauge;
   widget->setOrigin(colOneStart, rowTwoStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -126,7 +125,7 @@ void setupDashboard()
   // widget->setDebug(true);
   widgets.addWidget(widget);
 
-  // Dewpoint
+  // Row 2, Col 2: Dewpoint
   widget = &wOutdoorDewpoint;
   widget->setOrigin(colTwoStart, rowTwoStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -137,8 +136,7 @@ void setupDashboard()
   // widget->setDebug(true);
   widgets.addWidget(widget);
 
-  // Row 3
-  // Wind speed
+  // Row 3, Col 1: Wind speed
   widget = &wOutdoorWind;
   widget->setOrigin(colOneStart, rowThreeStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -151,7 +149,7 @@ void setupDashboard()
   // widget->setDebug(true);
   widgets.addWidget(widget);
 
-  // PM2.5
+  // Row 3, Col 2: PM2.5
   widget = &wOutdoorPM25;
   widget->setOrigin(colTwoStart, rowThreeStart);
   widget->setSize(DashboardWidget::WIDGET_SMALL);
@@ -162,6 +160,7 @@ void setupDashboard()
   widget->setAlertLevel(20.0, colorAlert);
   widgets.addWidget(widget);
 
+  // ---=== Large Widgets ===---
   // Primary Weather Widget
   largeFont = new GirderFont(GirderFont::FONT_LARGE);
   widget = &wOutdoorWeather;
