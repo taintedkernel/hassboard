@@ -6,7 +6,7 @@
 // MQTT topics
 #define HASS_OUT_TEMP       "homeassistant/sensor/outdoor_temperature/state"
 #define HASS_OUT_DEW        "homeassistant/sensor/outdoor_dew_point/state"
-#define HASS_OUT_PM25       "homeassistant/sensor/outdoor_pm_25m/state"
+#define HASS_OUT_PM25       "homeassistant/sensor/outdoor_pm_2_5um/state"
 #define HASS_LR_TEMP        "homeassistant/sensor/living_room_temperature/state"
 #define HASS_LR_DEW         "homeassistant/sensor/living_room_dew_point/state"
 #define PIWEATHER_WIND      "piweather/wind_speed_mph"
