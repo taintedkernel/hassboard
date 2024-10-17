@@ -64,6 +64,7 @@
 		},
 		"editor.stickyTabStops": true,
 		"editor.tabSize": 2,
-		"editor.indentSize": "tabSize"
+		"editor.indentSize": "tabSize",
+		"makefile.configureOnOpen": true
 	}
 }

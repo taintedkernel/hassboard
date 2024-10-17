@@ -363,7 +363,7 @@ void mqttOnMessage(struct mosquitto *mosq, void *obj, const struct mosquitto_mes
     wOutdoorForecast.updateText(temp);
     wOutdoorForecast.setActive(true);
     wOutdoorForecast.render();
-  
+
     wOutdoorWeather.setActive(false);
     wOutdoorWeather.setResetActiveTime(milliseconds(refreshActiveDelay));
   }
