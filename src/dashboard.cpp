@@ -211,6 +211,7 @@ void setupDashboard()
   widget->setVariableWidth(true);
   widget->setVisibleTextLength(20);
   // widget->setDebug(true);
+  widget->setActive(false);
   widgets.addWidget(widget);
 }
 
@@ -303,7 +304,21 @@ void mqttOnMessage(struct mosquitto *mosq, void *obj, const struct mosquitto_mes
   else if (strcmp(topic, WEATHER_ALERT) == 0)
   {
     showMessage(topic, payloadAsChars);
-    wWeatherAlerts.updateText(payloadAsChars);
+
+    // If payload is empty, alert has cleared
+    // Update/clear the text, clear alert icon and set inactive
+    // Do in this order, clearing icon only works if widget is active
+    if (strcmp(payloadAsChars, "") == 0) {
+      wWeatherAlerts.updateText(payloadAsChars, false);
+      wWeatherAlerts.clearIcon();
+      wWeatherAlerts.setActive(false);
+    }
+    else {
+      wWeatherAlerts.updateText(payloadAsChars);
+      wWeatherAlerts.setActive(true);
+    }
+
+    displayDashboard(true);
   }
 
   // Weather: Current conditions/state
