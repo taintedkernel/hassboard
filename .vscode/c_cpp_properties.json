@@ -5,6 +5,7 @@
             "includePath": [
                 "/root/rpi-rgb-led-matrix/include/**",
                 "/root/smartgirder/src/include/**",
+                "./src/include/**",
                 "/usr/include/GraphicsMagick/**",
                 "${workspaceFolder}/**"
             ],
@@ -17,6 +18,8 @@
                 "path": [
                     "/root/rpi-rgb-led-matrix/include",
                     "/root/smartgirder/src/include",
+                    "./rpi-rgb-led-matrix/include",
+                    "./src/include",
                     "${workspaceFolder}"
                 ]
             }
