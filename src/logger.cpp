@@ -20,6 +20,15 @@ void shutdownLogger()
   }
 }
 
+void _fatal(const char *fmt, ...)
+{
+  va_list argptr;
+  va_start(argptr, fmt);
+  __logHelper(TERM_MAGENTA "[FATAL]  ", fmt, argptr);
+  va_end(argptr);
+  exit(-1);
+}
+
 void _error(const char *fmt, ...)
 {
   va_list argptr;
@@ -52,6 +61,15 @@ void _debug(const char *fmt, ...)
   va_end(argptr);
 }
 
+
+void _fatal(std::string fmt, ...)
+{
+  va_list argptr;
+  va_start(argptr, fmt);
+  _fatal(fmt.c_str(), argptr);
+  va_end(argptr);
+  exit(-1);
+}
 
 void _error(std::string fmt, ...)
 {

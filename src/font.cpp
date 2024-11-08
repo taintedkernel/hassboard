@@ -4,12 +4,19 @@
 
 #include "font.h"
 #include "logger.h"
+#include "smartgirder.h"
 
 using rgb_matrix::DrawText;
 
 GirderFont *defaultFont, *clockFont;
 
+#ifndef _SIMULATE
 extern rgb_matrix::RGBMatrix *matrix;
+#else
+#include "smartgirder.h"
+#include "matrix.h"
+extern Matrix *matrix;
+#endif
 
 
 // Load our fonts
@@ -17,32 +24,42 @@ void GirderFont::LoadFont(fonts newFont)
 {
   switch(newFont) {
   case FONT_DEFAULT:
-    font->LoadFont(FONT_DEFAULT_FILE);
+    if (!font->LoadFont(FONT_DEFAULT_FILE)) {
+      _fatal("unable to load font %s", FontName(newFont));
+    }
     strncpy(name, FONT_DEFAULT_NAME, 10);
     width = FONT_DEFAULT_WIDTH;
     height = FONT_DEFAULT_HEIGHT;
     break;
   case FONT_LARGE:
-    font->LoadFont(FONT_LARGE_FILE);
+    if (!font->LoadFont(FONT_LARGE_FILE)) {
+      _fatal("unable to load font %s", FontName(newFont));
+    }
     strncpy(name, FONT_LARGE_NAME, 10);
     width = FONT_LARGE_WIDTH;
     height = FONT_LARGE_HEIGHT;
     break;
   case FONT_SMALL:
-    font->LoadFont(FONT_SMALL_FILE);
+    if (!font->LoadFont(FONT_SMALL_FILE)) {
+      _fatal("unable to load font %s", FontName(newFont));
+    }
     strncpy(name, FONT_SMALL_NAME, 10);
     width = FONT_SMALL_WIDTH;
     height = FONT_SMALL_HEIGHT;
     break;
   case FONT_CLOCK:
-    font->LoadFont(FONT_CLOCK_FILE);
+    if (!font->LoadFont(FONT_CLOCK_FILE)) {
+      _fatal("unable to load font %s", FontName(newFont));
+    }
     strncpy(name, FONT_CLOCK_NAME, 10);
     width = FONT_CLOCK_WIDTH;
     height = FONT_CLOCK_HEIGHT;
     break;
   default:
-    _error("font %s unknown, not loading", newFont);
+    _fatal("font #%d (%s) unknown, not loading", newFont, FontName(newFont));
   }
+
+  _debug("loaded %s font successfully", FontName(newFont));
 }
 
 // TODO: Store the information as data in files or defines, etc
@@ -104,7 +121,7 @@ uint8_t vGlyphWidth(const char glyph, GirderFont *font,
   if (glyph == '.') return wOffset + 1;
   if (glyph == ':') return wOffset + 3;
   if (glyph == '/') return wOffset + 5;
-  if (int(glyph) == 176) {
+  if (glyph == (char)(176)) {
     if (calcOnly)
       return 0;
     else
@@ -188,7 +205,7 @@ void renderGlyph(const char glyph, uint8_t x, uint8_t y,
       matrix->SetPixel(x + 3, y - 7, color.r, color.g, color.b);
       return;
     }
-    else if (int(glyph) == 176)
+    else if (glyph == (char)(176))  // Degree sign
     {
       matrix->SetPixel(x, y - 6, color.r, color.g, color.b);
       matrix->SetPixel(x, y - 7, color.r, color.g, color.b);
@@ -223,7 +240,7 @@ void renderGlyph(const char glyph, uint8_t x, uint8_t y,
   }
 
   // Call upstream library to render, and adjust position
-  DrawText(matrix, *font->font, x - vGlyphOffset(glyph, font),
+  DrawText(*font->font, x - vGlyphOffset(glyph, font),
            y, color, NULL, buffer, font->kerning);
 }
 
@@ -248,6 +265,7 @@ void drawText(uint8_t x, uint8_t y, Color color, const char *text,
     font = defaultFont;
   }
   // _debug("drawText x,y,msg: %d,%d,\"%s\"", x, y, text);
+  // _debug("vWidth,font: %d,%p", vWidth, font);
 
   if (strchr(text, '.') != NULL && strlen(text) != 3) {
     _warn("unable to autoparse text for custom rendering, using default");
@@ -266,6 +284,7 @@ void drawText(uint8_t x, uint8_t y, Color color, const char *text,
       glyph = *(text + idx);
       // _debug("glyph: '%c'", glyph);
       renderGlyph(glyph, xStart, y + font->height, font, color);
+
       if (debug)
       {
         int8_t gOffset = vGlyphOffset(glyph, font);
@@ -290,7 +309,12 @@ void drawText(uint8_t x, uint8_t y, Color color, const char *text,
     // is easily tweaking the vertical position/placement
     //
     // Using font.height() resulted in too large of gap
+#ifndef _SIMULATE
     DrawText(matrix, *font->GetFont(), x, y + font->height,
              color, NULL, text, font->kerning);
+#else
+    DrawText(*font->GetFont(), x, y + font->height,
+             color, NULL, text, font->kerning);
+#endif
   }
 }

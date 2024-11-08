@@ -120,7 +120,7 @@ void setupDashboard()
   widget->setVariableWidth(true);
   widget->setIconImage(8, 8, ICON_RAIN_GAUGE);
   // This metric updates on slower interval, so default to blank
-  widget->updateText((char *)"--", false);
+  // widget->updateText((char *)"--", false);
   widget->setVisibleTextLength(3);
   // widget->setDebug(true);
   widgets.addWidget(widget);
@@ -144,7 +144,7 @@ void setupDashboard()
   widget->setVariableWidth(true);
   widget->setIconImage(8, 8, ICON_WIND);
   // This metric updates on slower interval, so default to blank
-  widget->updateText((char *)"--", false);
+  // widget->updateText((char *)"--", false);
   widget->setVisibleTextLength(3);
   // widget->setDebug(true);
   widgets.addWidget(widget);

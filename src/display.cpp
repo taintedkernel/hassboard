@@ -34,8 +34,14 @@ Color colorText       = colorTextDay;
 Color colorTextDark   = Color(56, 74, 88);
 Color colorAlert      = Color(248, 48, 8);
 
+#ifndef _SIMULATE
 rgb_matrix::RGBMatrix *matrix;
 rgb_matrix::PixelMapper *mapper;
+#else
+#include "smartgirder.h"
+#include "matrix.h"
+extern Matrix *matrix;
+#endif
 
 
 extern int8_t clockOffset;
@@ -46,21 +52,22 @@ extern uint8_t clockWidth;
 
 extern GirderFont *defaultFont, *clockFont;
 
-bool setupDisplay(uint8_t configNum)
+#ifndef _SIMULATE
+bool setupPhysicalDisplay(uint8_t configNum)
 {
+   _log("initializing display");
+
   RGBMatrix::Options displaySettings;
   rgb_matrix::RuntimeOptions runtimeSettings;
-
-   _log("initializing display");
 
   // Configure settings for display
   displaySettings.hardware_mapping = "adafruit-hat-pwm";
 
   // Settings for the primary, composite 128x64 panel
-  if (configNum == 1) {
-    displaySettings.cols = 64;
-    displaySettings.rows = 32;
-    displaySettings.chain_length = 4;
+  if (configNum == 1 || configNum == 3) {
+    displaySettings.cols = DISPLAY_WIDTH >> 2;
+    displaySettings.rows = DISPLAY_HEIGHT >> 2;
+    displaySettings.chain_length = CONFIG_MULTI_PANEL_COUNT;
     displaySettings.parallel = 1;
     displaySettings.pixel_mapper_config = "U-mapper";
     displaySettings.brightness = 50;
@@ -69,27 +76,21 @@ bool setupDisplay(uint8_t configNum)
   }
   // Settings for a 2nd smartgirder, single 128x64 panel
   else if (configNum == 2) {
-    displaySettings.cols = 128;
-    displaySettings.rows = 64;
+    displaySettings.cols = DISPLAY_WIDTH;
+    displaySettings.rows = DISPLAY_HEIGHT;
     displaySettings.row_address_type = 3;
     displaySettings.brightness = 50;
     displaySettings.pwm_lsb_nanoseconds = 50;
     runtimeSettings.gpio_slowdown = 4;
   }
-  // Settings for the original composite panel, but running on a RPi Zero
-  else if (configNum == 3) {
-    displaySettings.cols = 64;
-    displaySettings.rows = 32;
-    displaySettings.chain_length = 4;
-    displaySettings.parallel = 1;
-    displaySettings.pixel_mapper_config = "U-mapper";
-    displaySettings.brightness = 50;
-    displaySettings.led_rgb_sequence = "RBG";
-    runtimeSettings.gpio_slowdown = 1;
-  }
   else {
     _error("unknown config: %d", configNum);
     return false;
+  }
+
+  // Settings for the original composite panel, but running on a RPi Zero
+  if (configNum == 3) {
+      runtimeSettings.gpio_slowdown = 1;
   }
 
   runtimeSettings.daemon = 0;
@@ -114,16 +115,34 @@ bool setupDisplay(uint8_t configNum)
 
   return true;
 }
+#else
+bool setupSimulatedDisplay(Matrix *sMatrix)
+{
+  // matrix = sMatrix;
+
+  // Load fonts
+  _log("loading fonts");
+  defaultFont = new GirderFont(GirderFont::FONT_DEFAULT);
+  clockFont = new GirderFont(GirderFont::FONT_CLOCK);
+
+  return true;
+}
+#endif
+
 
 void shutdownDisplay()
 {
+#ifndef _SIMULATE
   matrix->Clear();
   delete matrix;
+#endif
 }
 
 void setBrightness(uint8_t brightness)
 {
+#ifndef _SIMULATE
   matrix->SetBrightness(brightness);
+#endif
 }
 
 
@@ -166,8 +185,13 @@ void drawRect(uint16_t x_start, uint16_t y_start,
 // Draw an image of width, height at (x,y)
 void drawIcon(int x, int y, int width, int height, const uint8_t *image)
 {
+#ifndef _SIMULATE
   SetImage(matrix, x, y, image, width * height * 3, width,
       height, false);
+#else
+  SetImage(x, y, image, width * height * 3, width,
+      height, false);
+#endif
 }
 
 // Show the day of week, date and time
