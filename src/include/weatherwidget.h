@@ -147,6 +147,31 @@ public:
     updateDropAnimation();
     for (uint16_t i=0; i<columnDropHold.size(); i++) {
       columnDropHold[i] = std::max(columnDropHold[i] - 1, 0);
+
+class PouringAnimation : public RainAnimation
+{
+public:
+  static const uint8_t dropsMax = 28;
+  static const uint8_t dropsStart = 4;
+  const milliseconds pouringUpdatePeriodMs = 50ms;
+
+  // How frequently we update our animation
+  milliseconds getUpdatePeriod() {
+    return milliseconds(pouringUpdatePeriodMs);
+  }
+
+  // Prepare an animation
+  void config(AnimatedConfig& animConf)
+  {
+    // Set bounds for our rain animation, pass
+    // config to parent DropAnimation class
+    animConf.setBounds(bounds);
+    animConf.setPixelGen(&pixelGenX, &pixelGenY);
+    configDrop(animConf);
+
+    // Create some raindrops
+    for (auto i=0; i<dropsStart; i++) {
+      addDrop(true);
     }
   }
 };
@@ -359,12 +384,14 @@ private:
 
   // Animations & management
   LightningRainAnimation aStorm;
+  PouringAnimation aPouring;
   RainAnimation aRain;
   SunAnimation aSun;
   std::map<weatherType, AnimationBase*> animationMap;
 
 public:
   WeatherWidget(const char *name) : AnimatedWidget(name) {
+    animationMap[WEATHER_POURING] = (AnimationBase*)&aPouring;
     animationMap[WEATHER_RAINY] = (AnimationBase*)&aRain;
     animationMap[WEATHER_SUNNY] = (AnimationBase*)&aSun;
     animationMap[WEATHER_STORMY] = (AnimationBase*)&aStorm;
