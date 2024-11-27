@@ -49,7 +49,19 @@
     "ostream": "cpp",
     "ranges": "cpp",
     "stdexcept": "cpp",
-    "streambuf": "cpp"
+    "streambuf": "cpp",
+    "hash_map": "cpp",
+    "bitset": "cpp",
+    "charconv": "cpp",
+    "chrono": "cpp",
+    "ratio": "cpp",
+    "format": "cpp",
+    "iomanip": "cpp",
+    "numbers": "cpp",
+    "span": "cpp",
+    "sstream": "cpp",
+    "cinttypes": "cpp",
+    "variant": "cpp"
   },
   "C_Cpp.default.systemIncludePath": [
     "/usr/lib/x86_64-linux-gnu/wx/include/gtk3-unicode-3.2",
