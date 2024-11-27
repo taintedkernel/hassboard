@@ -3,124 +3,144 @@
 #include "matrix.h"
 #include "logger.h"
 
+
 #define COLOR_DEFAULT_R 16
 #define COLOR_DEFAULT_G 16
 #define COLOR_DEFAULT_B 16
 
 extern Matrix *matrix;
 
+
+// These functions perform a conversion
+//
+// The original hardware implementation is
+// a low-resolution pixel grid.
+//
+// The simulation is a rendering of this
+// low-res grid onto a high-resolution
+// GUI implementation. Each pixel is
+// represented by a square.
+//
+// Given this change, the square requires
+// and top-left & bottom-right set of (x,y)
+// coordinates, as opposed to a single (x,y)
+// coordinate pair.
 uint16_t M2PxL(uint16_t x) {
-    return (x * SIM_PIXEL_TOTAL) + SIM_GRID_WIDTH;
-}
-uint16_t M2PyT(uint16_t y) {
-    return M2PxL(y);
+  return (x * SIM_PIXEL_TOTAL);
 }
 uint16_t M2PxR(uint16_t x) {
-    // return (x * SIM_PIXEL_TOTAL) + SIM_GRID_WIDTH + SIM_PIXEL_SIZE - 1;
-    return (x * (SIM_PIXEL_TOTAL + 1)) - 1;
+  return (x * (SIM_PIXEL_TOTAL + 1)) - 1;
+}
+uint16_t M2PyT(uint16_t y) {
+  return M2PxL(y);
 }
 uint16_t M2PyB(uint16_t y) {
-    return M2PxR(y);
+  return M2PxR(y);
+}
+Pixel Matrix2Pixel(uint16_t x, uint16_t y) {
+  return Pixel(M2PxL(x), M2PyT(y), M2PxR(x), M2PyB(y));
 }
 
-Pixel Matrix2Pixel(uint16_t x, uint16_t y) {
-    return Pixel(
-        M2PxL(x), M2PyT(y), M2PxR(x), M2PyB(y)
-    );
-}
 
 Matrix::Matrix(wxFrame *parent) : wxPanel(parent)
 {
-    grid = new rgb_matrix::Color[width * height];
-    Clear();
+  grid = new rgb_matrix::Color[width * height];
+  updated = false;
+  SetBackgroundStyle(wxBG_STYLE_CUSTOM);
+  Clear();
 }
+
+void Matrix::SetUpdated() { updated = true; }
+void Matrix::ClearUpdated() { updated = false; }
+bool Matrix::IsUpdated() { return updated; }
 
 void Matrix::Clear()
 {
-    memset((void *)grid, COLOR_DEFAULT_R, width * height * sizeof(uint8_t) * 3);
+  memset((void *)grid, COLOR_DEFAULT_R, width * height * sizeof(uint8_t) * 3);
+  SetUpdated();
 }
 
-void Matrix::Fill(uint8_t red, uint8_t green, uint8_t blue) {}
+void Matrix::Fill(uint8_t red, uint8_t green, uint8_t blue) {
+  SetUpdated();
+}
 
 void Matrix::SetPixel(int x, int y,
     uint8_t red, uint8_t green, uint8_t blue)
 {
-    x++;
-    y += 2;
+  x++;
+  y += 2;
 
-    if (x < 0 || x >= width)
-        return;
-    if (y < 0 || y >= height)
-        return;
+  if (x < 0 || x >= width) return;
+  if (y < 0 || y >= height) return;
 
-    if (red == 0 && green == 0 && blue == 0) {
-        red = COLOR_DEFAULT_R;
-        green = COLOR_DEFAULT_G;
-        blue = COLOR_DEFAULT_B;
-    }
-    // if (red != COLOR_DEFAULT_R &&
-    //     green != COLOR_DEFAULT_G &&
-    //     blue != COLOR_DEFAULT_B)
-    // {
-    //     _debug("SetPixel(%d,%d) = (%d,%d,%d)", x, y, red, green, blue);
-    // }
+  if (red == 0 && green == 0 && blue == 0) {
+    red = COLOR_DEFAULT_R;
+    green = COLOR_DEFAULT_G;
+    blue = COLOR_DEFAULT_B;
+  }
+  // if (red != COLOR_DEFAULT_R &&
+  //     green != COLOR_DEFAULT_G &&
+  //     blue != COLOR_DEFAULT_B)
+  // {
+  //     _debug("SetPixel(%d,%d) = (%d,%d,%d)", x, y, red, green, blue);
+  // }
 
-    grid[x + y * width] = Color(red, green, blue);
+  grid[x + y * width] = Color(red, green, blue);
+  SetUpdated();
 }
 
 rgb_matrix::Color* Matrix::GetPixel(int x, int y)
 {
-    if (x < 0 || x >= width)
-        return NULL;
-    if (y < 0 || y >= height)
-        return NULL;
+  if (x < 0 || x >= width) return NULL;
+  if (y < 0 || y >= height) return NULL;
 
-    return &grid[x + y * width];
+  return &grid[x + y * width];
 }
 
 void Matrix::PaintEvent(wxPaintEvent& evt)
 {
-    wxPaintDC dc(this);
-    Render(dc);
+  PaintNow();
 }
 
 void Matrix::PaintNow()
 {
-    wxClientDC dc(this);
-    Render(dc);
+  wxAutoBufferedPaintDC dc(this);
+  // wxPaintDC dc(this);
+  Render(dc);
 }
 
-void Matrix::Render( wxDC& dc )
+void Matrix::Render(wxDC& dc)
 {
-    dc.SetBackground(*wxBLACK_BRUSH);
-    dc.Clear();
+  // if (!IsUpdated())
+  //   return;
 
-    for (uint16_t x = 0; x <= width; x++) {
-        for (uint16_t y = 0; y <= height; y++) {
-            // if (x % 10 == 0 && y % 10 == 0) {
-            //     setPixel(x, y, 64, 32, 32);
-            // }
-            DrawSquare(dc, x, y);
-        }
+  dc.SetBackground(*wxBLACK_BRUSH);
+  dc.Clear();
+
+  for (uint16_t x = 0; x <= width; x++) {
+    for (uint16_t y = 0; y <= height; y++) {
+      // if (x % 10 == 0 && y % 10 == 0) {
+      //     setPixel(x, y, 64, 32, 32);
+      // }
+      DrawSquare(dc, x, y);
     }
+  }
+
+  ClearUpdated();
 }
 
 void Matrix::DrawSquare(wxDC& dc, int mx, int my)
 {
-    auto color = GetPixel(mx, my);
-    if (!color)
-        return;
+  auto color = GetPixel(mx, my);
+  if (!color) return;
 
-    // _debug("DrawSquare(%d,%d) = %d, %d, %d", mx, my, color->r, color->g, color->b);
-
-    dc.SetBrush(wxBrush(wxColor(color->r, color->g, color->b)));
-    dc.DrawRectangle(M2PxL(mx), M2PyT(my),
-        SIM_PIXEL_SIZE - 1, SIM_PIXEL_SIZE - 1);
+  dc.SetBrush(wxBrush(wxColor(color->r, color->g, color->b)));
+  dc.DrawRectangle(M2PxL(mx), M2PyT(my),
+      SIM_PIXEL_SIZE - 1, SIM_PIXEL_SIZE - 1);
 }
 
 
-// Utility function that reads UTF-8 encoded codepoints from byte iterator.
-// No error checking, we assume string is UTF-8 clean.
+// The following functions are taken from the rpi-rgb-led-matrix library
 template <typename byte_iterator>
 uint32_t utf8_next_codepoint(byte_iterator &it) {
   uint32_t cp = *it++;

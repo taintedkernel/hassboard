@@ -4,6 +4,8 @@
 #include <stddef.h>
 
 #include <wx/wx.h>
+#include <wx/dcbuffer.h>
+
 #include "graphics.h"
 
 #include "display.h"
@@ -32,7 +34,7 @@ public:
     const uint16_t width = DISPLAY_WIDTH;
     const uint16_t height = DISPLAY_HEIGHT;
 
-    // void start();
+// void start();
     void Clear();
     void Fill(uint8_t red, uint8_t green, uint8_t blue);
     void SetPixel(int x, int y,
@@ -43,11 +45,15 @@ public:
     void PaintNow();
     void Render(wxDC& dc);
     void DrawSquare(wxDC& dc, int mx, int my);
+    void SetUpdated();
+    void ClearUpdated();
+    bool IsUpdated();
 
     DECLARE_EVENT_TABLE()
 
 private:
     Color *grid;
+    bool updated;
 };
 
 bool SetImage(int canvas_offset_x, int canvas_offset_y,

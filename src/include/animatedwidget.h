@@ -158,6 +158,7 @@ private:
 public:
   GenericDrop(uint8_t id, const AnimatedConfig& conf) :
       AnimatedConfig(conf), id(id) {}
+
   auto size() {
     return pixels.size();
   }
@@ -169,7 +170,7 @@ public:
     // Set our base coordinates
     x = iX; y = iY;
 
-    // Sample random colors from our color list to use 
+    // Sample random colors from our color list to use
     for (auto i = 0; i < pixelCount; i++)
     {
       // _debug("%s: pixel %d, y: %d", __METHOD__, i, pixelGenY(i));
@@ -254,7 +255,9 @@ protected:
 
 public:
   virtual GenericDrop* makeDrop(bool) { return NULL; }
+  auto dropCount() { return drops.size(); }
 
+  // Initialize our drop animation with a provided config
   void configDrop(const AnimatedConfig& animConf)
   {
     conf = animConf;
@@ -262,7 +265,8 @@ public:
     init = true;
   }
 
-  // Create a drop at a random location within our bounds
+  // Create a drop at a random location within our bounds //
+  //
   // TODO: Add some logic to prevent "clustering" (eg: ensure
   // semi-uniform distribution, maybe with a mandatory spacing)
   void addDrop(bool inCloud = true)
@@ -273,24 +277,13 @@ public:
       return;
     }
 
-    // uint8_t i, xC, yC;
-    // bool valid = false;
-    // for (i = 0; i < 25, valid == false; i++) {
-    //   for (xC = x-1; xC <= x+1, valid == false; x++) {
-    //     for (yC = y-size; yC <= y+1, valid == false; y++) {
-    //       auto idx = imgIndex(xC, yC, conf.imgWidth);
-    //       if (conf.image[idx] == 0 && conf.image[idx+1] == 0
-    //           && conf.image[idx+2] == 0) {
-    //         valid = true;
-    //       } else {
-    //         x = (uint8_t)(*xDrop)(gen);
-    //       }
-    //     }
-    //   }
-    // }
     drops.push_back(*makeDrop(inCloud));
   }
 
+  // Update our drop animation //
+  //
+  // Move all of the drops them, removing any which scrolled
+  // out of our window and add new ones to replace
   void updateDropAnimation()
   {
     if (!init) {
@@ -304,13 +297,11 @@ public:
     for (vector<GenericDrop>::iterator drop = drops.begin();
       drop != drops.end();)
     {
-      // Move the drop, removing pixels that
-      // lie outside our bounds
+      // Move the drop, removing pixels that lie outside our bounds
       drop->move();
 
       // If no pixels are left in our drop, then remove it
-      if (drop->size() == 0)
-      {
+      if (drop->size() == 0) {
         drop = drops.erase(drop);
         removedDrops++;
       }
@@ -321,12 +312,20 @@ public:
   }
 };
 
+//
+// [===--- AnimationBase ---===]
+//
+// Base class used to handle animation
+//
+// Mainly consists of initialization, timing
+// and configuration virtual base methods to be
+// implemented in child classes
 class AnimationBase {
 private:
   bool aInit = false;
 
 public:
-  const uint16_t DEFAULT_INTERVAL_MS = 1000;
+  const uint16_t DEFAULT_INTERVAL_MS = 100;
   bool isInit() { return aInit; }
   void setInit(bool init) { aInit = init; }
 

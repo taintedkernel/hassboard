@@ -49,9 +49,14 @@ class RainAnimation :
 {
 public:
   uint8_t boundWidth;
-  static const uint8_t numDrops = 16;
+
+  // Maximum number of drops for the animation
+  static const uint8_t dropsMax = 10;
+  // Number of drops to start the animation
+  static const uint8_t dropsStart = 2;
+
   const Bounds bounds = Bounds(8, 15, 27, 23);
-  const milliseconds imageUpdatePeriodMs = 200ms;
+  const milliseconds rainyUpdatePeriodMs = 250ms;
   vector<uint8_t> columnDropHold;
   uint8_t maxDropAttempts = 50;
 
@@ -97,7 +102,10 @@ public:
     // attempt; may not be worth the effort.
     uint8_t count = 0;
     uint8_t dX = (uint8_t)(*dropDistX)(gen);
-    while (columnDropHold[dX-bounds.xTop] > 0 && count++ < maxDropAttempts) {
+    while (columnDropHold[dX-bounds.xTop] > 0 &&
+        (dX-bounds.xTop > 1 && columnDropHold[dX-bounds.xTop-1] > 0) &&
+        (dX-bounds.xTop < bounds.xBot - bounds.xTop && columnDropHold[dX-bounds.xTop+1] > 0) &&
+        count++ < maxDropAttempts) {
       dX = (uint8_t)(*dropDistX)(gen);
     }
     uint8_t size = (uint8_t)(*dropSize)(gen);
@@ -110,10 +118,10 @@ public:
     // other raindrops from spawning nearby
     // Note: This still needs to take into account dY
     if (dX > bounds.xTop)
-      columnDropHold[dX-bounds.xTop-1] = size+2;
-    columnDropHold[dX-bounds.xTop] = size+2;
-    if (dX < bounds.xTop)
-      columnDropHold[dX-bounds.xTop+1] = size+2;
+      columnDropHold[dX-bounds.xTop-1] = size+5;
+    columnDropHold[dX-bounds.xTop] = size+5;
+    if (dX < bounds.xBot)
+      columnDropHold[dX-bounds.xTop+1] = size+5;
 
     GenericDrop *drop = new GenericDrop(dropId++, conf);
     drop->init(dX, dY, size);
@@ -121,7 +129,7 @@ public:
   }
 
   // Prepare an animation
-  void config(AnimatedConfig& animConf)
+  virtual void config(AnimatedConfig& animConf)
   {
     // Set bounds for our rain animation, pass
     // config to parent DropAnimation class
@@ -129,24 +137,49 @@ public:
     animConf.setPixelGen(&pixelGenX, &pixelGenY);
     configDrop(animConf);
 
-    // Create some raindrops
-    for (auto i=0; i<numDrops; i++) {
-      addDrop(false);
+    // Create some raindrops, starting with a low number
+    for (auto i=0; i<dropsStart; i++) {
+      addDrop(true);
     }
   }
 
   // How frequently we update our animation
-  milliseconds getUpdatePeriod() {
-    return milliseconds(imageUpdatePeriodMs);
+  virtual milliseconds getUpdatePeriod() {
+    return milliseconds(rainyUpdatePeriodMs);
+  }
+
+  void tempRender(int x, int y, int color=1)
+  {
+    uint8_t r = 0, g = 0, b = 0;
+
+    if (color == 1) r=128;
+    else if (color == 2) g=128;
+    else if (color == 3) b=128;
+    else {r=32; g=32; b=32;}
+
+    conf.image[3 * (y * conf.imgWidth + x)] = r;
+    conf.image[3 * (y * conf.imgWidth + x) + 1] = g;
+    conf.image[3 * (y * conf.imgWidth + x) + 2] = b;
   }
 
   // Update the animation, eg: move the raindrops
   // and update the "padding" for the columns, if any
   void updateAnimation()
   {
+    // Add an additional drop if we are not at our max yet
+    if (dropCount() < dropsMax)
+      addDrop(true);
+
     updateDropAnimation();
-    for (uint16_t i=0; i<columnDropHold.size(); i++) {
+    for (uint16_t i=0; i<columnDropHold.size(); i++)
+    {
       columnDropHold[i] = std::max(columnDropHold[i] - 1, 0);
+      for (uint16_t j=columnDropHold[i]; j>1; j--) {
+        // tempRender(bounds.xTop + i, bounds.yTop - j, 3);
+      }
+    }
+  }
+};
 
 class PouringAnimation : public RainAnimation
 {
@@ -180,7 +213,7 @@ class LightningRainAnimation :
     public DropAnimation, AnimationBase
 {
 public:
-  static const uint8_t numDrops = 16;
+  static const uint8_t dropsMax = 16;
   const Bounds bounds = Bounds(8, 15, 27, 23);
   const milliseconds imageUpdatePeriodMs = 50ms;
   // const milliseconds imageRainPeriodMs = 200ms;
@@ -260,7 +293,7 @@ public:
     configDrop(animConf);
 
     // Create some drops
-    for (auto i=0; i<numDrops; i++) {
+    for (auto i=0; i<dropsMax; i++) {
       addDrop(false);
     }
   }
@@ -330,7 +363,7 @@ class SnowAnimation :
     public DropAnimation, AnimationBase
 {
 public:
-  static const uint8_t numDrops = 12;
+  static const uint8_t dropsMax = 12;
   const Bounds bounds = Bounds(8, 15, 27, 23);
   const milliseconds imageUpdatePeriodMs = 1200ms;
 
@@ -343,7 +376,7 @@ public:
     configDrop(animConf);
 
     // Create some drops
-    for (auto i=0; i<numDrops; i++) {
+    for (auto i=0; i<dropsMax; i++) {
       addDrop();
     }
   }
@@ -379,8 +412,9 @@ private:
   const uint8_t *iImageOrig;
 
   // Animation timing
-  float lastImageTime = 0;
+  // float lastImageTime = 0;
   milliseconds imageUpdatePeriod = FRAME_UPDATE_PERIOD_MS;
+  steady_clock::time_point lastAnimationUpdate = steady_clock::now();
 
   // Animations & management
   LightningRainAnimation aStorm;
@@ -463,7 +497,8 @@ public:
       setImageUpdatePeriod(
           anim->getUpdatePeriod()
       );
-      _debug("animationPeriod: %ld", anim->getUpdatePeriod());
+      _debug("animationPeriod: %ld ms",
+        anim->getUpdatePeriod().count());
       anim->setInit(true);
     }
     else {
@@ -488,8 +523,16 @@ public:
     if (!anim || !anim->isInit())
         return;
 
-    anim->updateAnimation();
-    render();
+    auto now = steady_clock::now();
+    if (duration_cast<milliseconds>
+        (now - lastAnimationUpdate) > milliseconds(100))
+    {
+      lastAnimationUpdate = now;
+      memcpy((void *)aConf.image, aConf.origImage, aConf.imgWidth * aConf.imgHeight * 3);
+      renderIcon();
+      anim->updateAnimation();
+      render();
+    }
   }
 };
 

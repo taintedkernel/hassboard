@@ -315,7 +315,7 @@ void DashboardWidget::updateText(char *data, char*(helperFunc)(char*), bool brig
   // Dual-copy used here to prevent dupication of logic
   char *updatedText = helperFunc(data);
   updateText(updatedText, brighten);
-  free(updatedText);
+  // free(updatedText);
 }
 
 /* ----==== [ Icon Functions ] ====---- */

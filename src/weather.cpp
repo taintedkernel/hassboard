@@ -17,21 +17,21 @@ std::vector<string> rainColors {
 };
 
 // Mapping between type and icon file
-#define X(TYPE, ICON, NWS, TIME) {TYPE, ICON}, 
+#define X(TYPE, ICON, NWS, TIME) {TYPE, ICON},
 std::map<weatherType, string> weatherIconFn {
   WEATHER_CONF
 };
 #undef X
 
 // Mapping between type and NWS condition string
-#define X(TYPE, ICON, NWS, TIME) {TYPE, NWS}, 
+#define X(TYPE, ICON, NWS, TIME) {TYPE, NWS},
 std::map<weatherType, string> weatherCondNWS {
   WEATHER_CONF
 };
 #undef X
 
 // Mapping between weather type and dayTime type
-#define X(TYPE, ICON, NWS, TIME) {TYPE, TIME}, 
+#define X(TYPE, ICON, NWS, TIME) {TYPE, TIME},
 std::map<weatherType, dayTimeType> weatherTypeTime {
   WEATHER_CONF
 };

@@ -7,6 +7,7 @@
 
 #include <string>
 #include <cerrno>
+#include <chrono>
 
 #include "logger.h"
 #include "display.h"
@@ -32,6 +33,8 @@ extern uint8_t numWidgets;
 extern WidgetManager widgets;
 extern MultilineWidget wWeatherAlerts;
 
+using namespace std::chrono;
+
 
 void handleSignal(int signal)
 {
@@ -40,6 +43,12 @@ void handleSignal(int signal)
 }
 
 #ifdef _SIMULATE
+
+int msDuration(steady_clock::time_point start,
+  steady_clock::time_point end)
+{
+  return duration_cast<chrono::milliseconds>(end - start).count();
+}
 
 class RenderTimer : public wxTimer
 {
@@ -56,12 +65,14 @@ RenderTimer::RenderTimer(Matrix* matrix) : wxTimer() {
 }
 
 void RenderTimer::Notify() {
-  matrix->Refresh();
+  if (matrix->IsUpdated()) {
+    matrix->Refresh();
+  }
   // _debug("timer notified");
 }
 
 void RenderTimer::start() {
-  wxTimer::Start(5);
+  wxTimer::Start(50);
 }
 
 IMPLEMENT_APP(SmartGirder)
@@ -73,6 +84,7 @@ class Frame : public wxFrame
 private:
   RenderTimer* rTimer;
   wxTimer *mqttTimer, *loopTimer;
+  steady_clock::time_point startupTime;
 
 protected:
   void onTimer(wxCommandEvent& event);
@@ -86,26 +98,23 @@ public:
     SetSizer(sizer);
 
     rTimer = new RenderTimer(matrix);
-    mqttTimer = new wxTimer(this, 1);
+    // mqttTimer = new wxTimer(this, 1);
     loopTimer = new wxTimer(this, 1);
     // Connect(wxEVT_TIMER, wxCommandEventHandler(Frame::mqttCheck));
     Connect(wxEVT_TIMER, wxCommandEventHandler(Frame::mainLoop));
 
     Show();
     rTimer->start();
+    startupTime = steady_clock::now();
   }
 
-  ~Frame() {
-    delete rTimer;
-  }
+  ~Frame() { delete rTimer; }
 
-  Matrix* getMatrix(void) {
-    return matrix;
-  }
+  Matrix* getMatrix(void) { return matrix; }
 
   void timerStart() {
     // mqttTimer->Start(100);
-    loopTimer->Start(5);
+    loopTimer->Start(50);
   }
 
   void mqttCheck()
@@ -131,9 +140,24 @@ public:
 
   void mainLoop(wxCommandEvent& event)
   {
-    static long int cycle = 0;
+    static auto mqttTime = steady_clock::now();
 
-    if (++cycle % 10 == 0) mqttCheck();
+    auto now = steady_clock::now();
+
+    // If just started, check mqtt for messages
+    // on every iteration to retrieve all the topics
+    if (msDuration(startupTime, now) < 1000) {
+      mqttCheck();
+      mqttTime = now;
+      // _debug("mqttCheck()");
+    }
+    else if (msDuration(mqttTime, now) > 1000) {
+      mqttCheck();
+      mqttTime = now;
+      // _debug("mqttCheck()");
+    } else {
+      // _debug("no mqttCheck()");
+    }
 
     // Show the clock and update it as needed
     displayClock();
@@ -212,16 +236,9 @@ bool SmartGirder::OnInit()
   return true;
 }
 
-// Matrix* SmartGirder::GetMatrix()
-// {
-//   return frame->getMatrix();
-// }
-
-
 BEGIN_EVENT_TABLE(Matrix, wxPanel)
 EVT_PAINT(Matrix::PaintEvent)
 END_EVENT_TABLE()
-
 
 #else
 
