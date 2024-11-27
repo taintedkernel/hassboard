@@ -83,6 +83,7 @@ public:
   uint8_t *image;
   const uint8_t *origImage;
   uint8_t imgWidth;
+  uint8_t imgHeight;
   Bounds bounds;
   weatherType weather;
 
@@ -91,8 +92,8 @@ public:
 
   AnimatedConfig() {};
   AnimatedConfig(uint8_t *i, const uint8_t *o,
-    uint8_t w, weatherType wthr) : image(i), origImage(o),
-    imgWidth(w), weather(wthr) {};
+    uint8_t w, uint8_t h, weatherType wthr) : image(i), origImage(o),
+    imgWidth(w), imgHeight(h), weather(wthr) {};
 
   void setBounds(const Bounds &b) { bounds = b; }
   void setPixelGen(int8_t (*x)(int8_t), int8_t (*y)(int8_t)) {

@@ -426,7 +426,7 @@ public:
 
     // iImage/iWidth set in DashboardWidget::updateIcon() above
     aConf = {
-        (uint8_t *)iImage, iImageOrig, iWidth, weather
+        (uint8_t *)iImage, iImageOrig, iWidth, iHeight, weather
     };
 
     // Find our animation and if present, configure
