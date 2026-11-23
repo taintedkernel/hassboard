@@ -24,10 +24,13 @@ void WidgetManager::checkUpdate(void) {
 
 void WidgetManager::checkResetUpdateBrightness(bool force)
 {
+  for (uint16_t i = 0; i < widgets.size(); i++) {
+    widgets[i]->checkResetActive();
+  }
+
   for (uint16_t i = 0; i < widgets.size(); i++)
   {
     widgets[i]->checkResetBrightness();
-    widgets[i]->checkResetActive();
 
     if (force)
       widgets[i]->updateBrightness();
