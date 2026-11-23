@@ -71,6 +71,7 @@ void MultilineWidget::setText(char *text)
 /*** AnimatedWidget ***/
 
 void AnimatedWidget::setImageUpdatePeriod(milliseconds period) {
+  // _debug("setting upate period to %d", period);
   imageUpdatePeriod = period;
 }
 
@@ -80,10 +81,17 @@ void AnimatedWidget::checkUpdate() {
 
 void AnimatedWidget::checkImageUpdate()
 {
-  // _debug("checkImageUpdate @ %ld: last update=%ld", clock_ts(), lastImageTime);
-  if (system_clock::now() >= lastImageTime + imageUpdatePeriod) {
+  const auto now = std::chrono::system_clock::now();
+  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastImageTime).count();
+
+  const auto period = std::chrono::duration_cast<std::chrono::milliseconds> (imageUpdatePeriod);
+
+  if (now >= lastImageTime + period) {
+    // _debug("update: checkImageUpdate @ %lld: last update=%ld, period=%ld", elapsed, lastImageTime, period);
     doImageUpdate();
     lastImageTime = system_clock::now();
+  } else {
+    // _debug("no update: checkImageUpdate @ %lld: last update=%ld, period=%ld", elapsed, lastImageTime, period);
   }
 }
 

@@ -41,7 +41,7 @@ class AnimatedWidget : public DashboardWidget
 {
 private:
   system_clock::time_point lastImageTime;
-  milliseconds imageUpdatePeriod = FRAME_UPDATE_PERIOD_MS;
+  milliseconds imageUpdatePeriod; // = FRAME_UPDATE_PERIOD_MS;
 
   virtual void doImageUpdate();
 

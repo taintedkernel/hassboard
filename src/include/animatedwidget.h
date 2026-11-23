@@ -168,7 +168,7 @@ public:
     // Set our base coordinates
     x = iX; y = iY;
 
-    // Sample random colors from our color list to use 
+    // Sample random colors from our color list to use
     for (auto i = 0; i < pixelCount; i++)
     {
       // _debug("%s: pixel %d, y: %d", __METHOD__, i, pixelGenY(i));
@@ -325,7 +325,7 @@ private:
   bool aInit = false;
 
 public:
-  const uint16_t DEFAULT_INTERVAL_MS = 1000;
+  const uint16_t DEFAULT_INTERVAL_MS = 100;
   bool isInit() { return aInit; }
   void setInit(bool init) { aInit = init; }
 

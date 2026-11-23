@@ -51,7 +51,7 @@ public:
   uint8_t boundWidth;
   static const uint8_t numDrops = 16;
   const Bounds bounds = Bounds(8, 15, 27, 23);
-  const milliseconds imageUpdatePeriodMs = 200ms;
+  const milliseconds rainyUpdatePeriodMs = 100ms;
   vector<uint8_t> columnDropHold;
   uint8_t maxDropAttempts = 50;
 
@@ -121,7 +121,7 @@ public:
   }
 
   // Prepare an animation
-  void config(AnimatedConfig& animConf)
+  virtual void config(AnimatedConfig& animConf)
   {
     // Set bounds for our rain animation, pass
     // config to parent DropAnimation class
@@ -136,8 +136,8 @@ public:
   }
 
   // How frequently we update our animation
-  milliseconds getUpdatePeriod() {
-    return milliseconds(imageUpdatePeriodMs);
+  virtual milliseconds getUpdatePeriod() {
+    return milliseconds(rainyUpdatePeriodMs);
   }
 
   // Update the animation, eg: move the raindrops
@@ -147,6 +147,33 @@ public:
     updateDropAnimation();
     for (uint16_t i=0; i<columnDropHold.size(); i++) {
       columnDropHold[i] = std::max(columnDropHold[i] - 1, 0);
+    }
+  }
+};
+
+class PouringAnimation : public RainAnimation
+{
+public:
+  static const uint8_t numDrops = 24;
+  const milliseconds pouringUpdatePeriodMs = 100ms;
+
+  // How frequently we update our animation
+  milliseconds getUpdatePeriod() {
+    return milliseconds(pouringUpdatePeriodMs);
+  }
+
+  // Prepare an animation
+  void config(AnimatedConfig& animConf)
+  {
+    // Set bounds for our rain animation, pass
+    // config to parent DropAnimation class
+    animConf.setBounds(bounds);
+    animConf.setPixelGen(&pixelGenX, &pixelGenY);
+    configDrop(animConf);
+
+    // Create some raindrops
+    for (auto i=0; i<numDrops; i++) {
+      addDrop(false);
     }
   }
 };
@@ -354,17 +381,19 @@ private:
   const uint8_t *iImageOrig;
 
   // Animation timing
-  float lastImageTime = 0;
+  // float lastImageTime = 0;
   milliseconds imageUpdatePeriod = FRAME_UPDATE_PERIOD_MS;
 
   // Animations & management
   LightningRainAnimation aStorm;
+  PouringAnimation aPouring;
   RainAnimation aRain;
   SunAnimation aSun;
   std::map<weatherType, AnimationBase*> animationMap;
 
 public:
   WeatherWidget(const char *name) : AnimatedWidget(name) {
+    animationMap[WEATHER_POURING] = (AnimationBase*)&aPouring;
     animationMap[WEATHER_RAINY] = (AnimationBase*)&aRain;
     animationMap[WEATHER_SUNNY] = (AnimationBase*)&aSun;
     animationMap[WEATHER_STORMY] = (AnimationBase*)&aStorm;
@@ -436,7 +465,8 @@ public:
       setImageUpdatePeriod(
           anim->getUpdatePeriod()
       );
-      _debug("animationPeriod: %ld", anim->getUpdatePeriod());
+      _debug("animationPeriod: %ld ms",
+        anim->getUpdatePeriod().count());
       anim->setInit(true);
     }
     else {

@@ -11,7 +11,7 @@
 #define HASS_LR_DEW         "homeassistant/sensor/living_room_dew_point/state"
 #define PIWEATHER_WIND      "piweather/wind_speed_mph"
 #define PIWEATHER_MAX_WIND  "piweather/max_wind_speed_mph"
-#define PIWEATHER_RAINFALL  "piweather/rainfall_last_hour"
+#define PIWEATHER_RAINFALL  "homeassistant/sensor/outdoor_precip_intensity/state"
 #define WEATHER_FC_TEMP     "weather/forecast/temperature"
 #define WEATHER_FC_STATE    "weather/forecast/state"
 #define WEATHER_NOW_STATE   "weather/current/state"

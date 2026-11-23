@@ -118,7 +118,7 @@ int main(int argc, char **argv)
 
     // MQTT loop to pick up messages
     // _debug("calling mqtt_loop");
-    rc = mosquitto_loop(mqtt.client, 200, 1);
+    rc = mosquitto_loop(mqtt.client, 10, 1);
     if (rc)
     {
       mqtt.connected = false;
