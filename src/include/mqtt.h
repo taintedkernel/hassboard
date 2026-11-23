@@ -14,7 +14,7 @@
 #define HASS_OUT_PRECIP     "homeassistant/sensor/outdoor_precip_intensity/state"
 #define WEATHER_FC_TEMP     "weather/forecast/temperature"
 #define WEATHER_FC_STATE    "weather/forecast/state"
-#define WEATHER_NOW_STATE   "debug/weather/current/state"
+#define WEATHER_NOW_STATE   "weather/current/state"
 #define WEATHER_SUN         "weather/sun"
 #define WEATHER_ALERT       "weather/alert"
 #define THERMOSTAT_STATE    "thermostat/state"
