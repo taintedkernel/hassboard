@@ -20,7 +20,7 @@
 
 
 #ifndef _SIMULATE
-bool setupDisplay(uint8_t configNum);
+bool setupPhysicalDisplay(uint8_t configNum);
 #else
 class Matrix;
 bool setupSimulatedDisplay(Matrix *sMatrix);

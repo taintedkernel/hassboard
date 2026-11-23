@@ -1,6 +1,7 @@
 *.o
 *.sym
 *.log
+/build/
 smartgirder
 smartgirder.txt
 fonts/*

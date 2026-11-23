@@ -240,8 +240,13 @@ void renderGlyph(const char glyph, uint8_t x, uint8_t y,
   }
 
   // Call upstream library to render, and adjust position
+#ifndef _SIMULATE
+  DrawText(matrix, *font->font, x - vGlyphOffset(glyph, font),
+           y, color, NULL, buffer, font->kerning);
+#else
   DrawText(*font->font, x - vGlyphOffset(glyph, font),
            y, color, NULL, buffer, font->kerning);
+#endif
 }
 
 // Calculate what the actual rendered length of a string will be

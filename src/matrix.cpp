@@ -10,6 +10,9 @@
 
 extern Matrix *matrix;
 
+BEGIN_EVENT_TABLE(Matrix, wxPanel)
+EVT_PAINT(Matrix::PaintEvent)
+END_EVENT_TABLE()
 
 // These functions perform a conversion
 //
