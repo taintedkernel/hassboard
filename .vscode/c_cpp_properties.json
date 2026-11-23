@@ -3,26 +3,42 @@
         {
             "name": "Linux",
             "includePath": [
-                "/root/rpi-rgb-led-matrix/include/**",
-                "/root/smartgirder/src/include/**",
+                "${default}",
                 "./src/include/**",
+                "./rpi-rgb-led-matrix/include",
+                "/usr/include",
+                "/usr/include/linux/**",
+                "/usr/include/c++/13/**",
+                "/usr/include/c++/13/backward",
+                "/usr/include/x86_64-linux-gnu/c++/13",
+                "/usr/include/x86_64-linux-gnu",
                 "/usr/include/GraphicsMagick/**",
-                "${workspaceFolder}/**"
+                "/usr/lib/gcc/x86_64-linux-gnu/13/include",
+                "/usr/local/include"
             ],
             "defines": [],
             "compilerPath": "/usr/bin/gcc",
-            "cStandard": "gnu23",
-            "cppStandard": "gnu++23",
-            "intelliSenseMode": "linux-gcc-arm64",
+            "cStandard": "c23",
+            "cppStandard": "c++20",
+            "intelliSenseMode": "linux-gcc-x64",
             "browse": {
                 "path": [
-                    "/root/rpi-rgb-led-matrix/include",
-                    "/root/smartgirder/src/include",
-                    "./rpi-rgb-led-matrix/include",
-                    "./src/include",
+                    "${workspaceFolder}/rpi-rgb-led-matrix/include",
+                    "${workspaceFolder}/src/include",
                     "${workspaceFolder}"
-                ]
-            }
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "compilerArgs": [
+                "-O3",
+                "-std=c++20",
+                "-W",
+                "-Wall",
+                "-Wextra",
+                "-Wno-unused-parameter",
+                "-g",
+                "-D_FILE_OFFSET_BITS=64"
+            ]
         }
     ],
     "version": 4

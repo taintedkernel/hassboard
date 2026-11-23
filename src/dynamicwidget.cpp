@@ -76,7 +76,8 @@ void AnimatedWidget::setImageUpdatePeriod(milliseconds period) {
 }
 
 void AnimatedWidget::checkUpdate() {
-  checkImageUpdate();
+  if (imageUpdatePeriod > 0ms)
+    checkImageUpdate();
 }
 
 void AnimatedWidget::checkImageUpdate()
@@ -92,6 +93,7 @@ void AnimatedWidget::checkImageUpdate()
     lastImageTime = system_clock::now();
   } else {
     // _debug("no update: checkImageUpdate @ %lld: last update=%ld, period=%ld", elapsed, lastImageTime, period);
+    // _debug("no update: checkImageUpdate @ %lld: period=%ld", elapsed, period);
   }
 }
 

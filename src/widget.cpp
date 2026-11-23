@@ -26,7 +26,15 @@ extern bool daytime;
 extern uint8_t brightness;
 extern uint8_t boldBrightnessIncrease;
 extern uint32_t cycle;
+
+#ifndef _SIMULATE
 extern rgb_matrix::RGBMatrix *matrix;
+#else
+#include "smartgirder.h"
+#include "matrix.h"
+extern Matrix *matrix;
+#endif
+
 extern rgb_matrix::Color colorDarkGrey, colorBlack;
 extern GirderFont *defaultFont;
 
@@ -236,6 +244,12 @@ void DashboardWidget::setCustomTextConfig(uint8_t textX, uint8_t textY,
     tFont = textFont;
   }
 
+  if (tFont == NULL) {
+    _error("font not found despite configuration");
+    _error("fatal error, exiting");
+    exit(-1);
+  }
+
   // if (clearText) {
   //   strncpy(textData, "", WIDGET_TEXT_LEN);
   // }
@@ -277,7 +291,7 @@ void DashboardWidget::updateText(char *text, bool brighten)
   if (strncmp(text, tData, WIDGET_TEXT_LEN) == 0)
     return;
 
-  // std::string ts = 
+  // std::string ts =
   // std::chrono::hh_mm_ss ts(system_clock::now() + refreshDelay);
 
   _debug("widget %s: updating to '%s' from old text: '%s', "
@@ -301,7 +315,7 @@ void DashboardWidget::updateText(char *data, char*(helperFunc)(char*), bool brig
   // Dual-copy used here to prevent dupication of logic
   char *updatedText = helperFunc(data);
   updateText(updatedText, brighten);
-  free(updatedText);
+  // free(updatedText);
 }
 
 /* ----==== [ Icon Functions ] ====---- */
@@ -618,7 +632,7 @@ void DashboardWidget::updateBrightness()
 // Checks if temporary brightness duration has elapsed and reset if necessary
 void DashboardWidget::checkResetBrightness()
 {
-  if ((iTempBrightness > 0 || tTempBrightness > 0) && 
+  if ((iTempBrightness > 0 || tTempBrightness > 0) &&
       system_clock::now() >= resetTime)
   {
     _logName();

@@ -4,6 +4,41 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Build (auto-detect target)",
+            "type": "process",
+            "command": "make",
+            "args": [],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "Build simulator",
+            "type": "process",
+            "command": "make",
+            "args": ["build", "TARGET=sim"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "build"
+        },
+        {
+            "label": "Build Raspberry Pi",
+            "type": "process",
+            "command": "make",
+            "args": ["build", "TARGET=rpi"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "build"
+        },
+        {
+            "label": "Check Raspberry Pi sources",
+            "type": "process",
+            "command": "make",
+            "args": ["check", "TARGET=rpi", "RGB_MATRIX_DIR=../rpi-rgb-led-matrix"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"]
+        },
+        {
             "type": "cppbuild",
             "label": "C/C++: aarch64-linux-gnu-g++ build active file",
             "command": "/usr/bin/aarch64-linux-gnu-g++",

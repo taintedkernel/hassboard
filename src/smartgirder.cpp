@@ -7,6 +7,7 @@
 
 #include <string>
 #include <cerrno>
+#include <chrono>
 
 #include "logger.h"
 #include "display.h"
@@ -17,6 +18,7 @@
 #include "dynamicwidget.h"
 #include "widgetmanager.h"
 
+#include "smartgirder.h"
 
 // Various vars for main functions
 volatile bool girderRunning = true;
@@ -30,16 +32,25 @@ extern uint8_t numWidgets;
 extern WidgetManager widgets;
 extern MultilineWidget wWeatherAlerts;
 
+using namespace std::chrono;
+
+
+#ifndef _SIMULATE
 
 void handleSignal(int signal)
 {
-    girderRunning = false;
-    printf("shutting down...\n");
+  girderRunning = false;
+  printf("shutting down...\n");
 }
 
 int main(int argc, char **argv)
 {
-  int rc; //, opt;
+  return run(argc, argv);
+}
+
+int run(int argc, char **argv)
+{
+  int rc;
   uint8_t configNum = 0;
 
   initLogger();
@@ -48,27 +59,6 @@ int main(int argc, char **argv)
   signal(SIGINT, handleSignal);
   signal(SIGTERM, handleSignal);
   srand((unsigned) time(NULL));
-
-  // while ((opt = getopt(argc, argv, "abc:")) != -1)
-  // {
-  //   switch (opt) {
-  //   case 'c':
-  //     cvalue = optarg;
-  //     break;
-  //   case '?':
-  //     if (optopt == 'c')
-  //       fprintf (stderr, "Option -%c requires an argument.\n", optopt);
-  //     else if (isprint (optopt))
-  //       fprintf (stderr, "Unknown option `-%c'.\n", optopt);
-  //     else
-  //       fprintf (stderr,
-  //                 "Unknown option character `\\x%x'.\n",
-  //                 optopt);
-  //     return 1;
-  //   default:
-  //     abort ();
-  //   }
-  // }
 
   for (int index = optind; index < argc; index++)
   {
@@ -84,8 +74,7 @@ int main(int argc, char **argv)
     }
   }
 
-  // Display initialization
-  if (!setupDisplay(configNum)) {
+  if (!setupPhysicalDisplay(configNum)) {
     _error("failed to initialize display, exiting");
     return 1;
   }
@@ -172,3 +161,5 @@ int main(int argc, char **argv)
 
   return 0;
 }
+
+#endif

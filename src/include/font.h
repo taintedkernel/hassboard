@@ -56,6 +56,34 @@ public:
     return font;
   }
 
+  const char* FontName(fonts fontNum) {
+    switch(fontNum) {
+      case FONT_DEFAULT:
+        return FONT_DEFAULT_NAME;
+      case FONT_LARGE:
+        return FONT_LARGE_NAME;
+      case FONT_SMALL:
+        return FONT_SMALL_NAME;
+      case FONT_CLOCK:
+        return FONT_CLOCK_NAME;
+    }
+    return NULL;
+  }
+
+  const char* FontPath(fonts fontNum) {
+    switch(fontNum) {
+      case FONT_DEFAULT:
+        return FONT_DEFAULT_FILE;
+      case FONT_LARGE:
+        return FONT_LARGE_NAME;
+      case FONT_SMALL:
+        return FONT_SMALL_FILE;
+      case FONT_CLOCK:
+        return FONT_CLOCK_FILE;
+    }
+    return NULL;
+  }
+
   void LoadFont(fonts newFont);
 };
 
