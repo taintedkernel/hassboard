@@ -285,15 +285,15 @@ void mqttOnMessage(struct mosquitto *mosq, void *obj, const struct mosquitto_mes
     wHouseDewpoint.updateText(payloadAsChars, tempC2FHelper);
   }
 
-  // RPi Weather Station: Wind
-  else if (strcmp(topic, PIWEATHER_MAX_WIND) == 0)
+  // Tempest Weather Station: Wind
+  else if (strcmp(topic, HASS_OUT_WINDGUST) == 0)
   {
     showMessage(topic, payloadAsChars);
     wOutdoorWind.updateText(payloadAsChars, floatStrLen);
   }
 
-  // RPi Weather Station: Rainfall
-  else if (strcmp(topic, PIWEATHER_RAINFALL) == 0)
+  // Tempest Weather Station: Rainfall
+  else if (strcmp(topic, HASS_OUT_PRECIP) == 0)
   {
     showMessage(topic, payloadAsChars);
     wOutdoorRainGauge.updateText(payloadAsChars, floatStrLen);
