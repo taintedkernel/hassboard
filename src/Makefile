@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget test-logger ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -52,6 +52,8 @@ check:
 ANIMATION_TEST = ../build/tests/animation_test
 MQTT_TEST = ../build/tests/mqtt_test
 WIDGET_TEST = ../build/tests/widget_test
+LOGGER_TEST = ../build/tests/logger_test
+LOGGER_FILE_TEST = ../build/tests/logger_file_test
 SANITIZER_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
 
 test-animation: $(ANIMATION_TEST)
@@ -74,6 +76,16 @@ test-widget: $(WIDGET_TEST)
 $(WIDGET_TEST): ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp $(wildcard include/*.h)
 	@mkdir -p $(@D)
 	$(CXX) -I./include -I../rpi-rgb-led-matrix/include $(LIBPNG_CFLAGS) $(SANITIZER_TEST_FLAGS) -fno-sanitize=vptr ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp -o $@ $(LIBPNG_LDFLAGS)
+
+test-logger: $(LOGGER_TEST) $(LOGGER_FILE_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(LOGGER_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(LOGGER_FILE_TEST)
+
+$(LOGGER_FILE_TEST): TEST_LOG_FLAGS = -DLOG_TO_FILE=true -DLOG_PATH='"/dev/null"'
+
+$(LOGGER_TEST) $(LOGGER_FILE_TEST): ../tests/logger_test.cpp logger.cpp include/logger.h
+	@mkdir -p $(@D)
+	$(CXX) -I./include $(TEST_LOG_FLAGS) $(SANITIZER_TEST_FLAGS) ../tests/logger_test.cpp logger.cpp -o $@
 
 sim rpi:
 	$(MAKE) TARGET=$@ all

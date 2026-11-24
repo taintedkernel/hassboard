@@ -58,6 +58,15 @@
             "group": "test"
         },
         {
+            "label": "Test variadic logging",
+            "type": "process",
+            "command": "make",
+            "args": ["test-logger", "TARGET=sim"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "test"
+        },
+        {
             "label": "Check Raspberry Pi sources",
             "type": "process",
             "command": "make",

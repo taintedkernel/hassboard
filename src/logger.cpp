@@ -66,7 +66,7 @@ void _fatal(std::string fmt, ...)
 {
   va_list argptr;
   va_start(argptr, fmt);
-  _fatal(fmt.c_str(), argptr);
+  __logHelper(TERM_MAGENTA "[FATAL]  ", fmt.c_str(), argptr);
   va_end(argptr);
   exit(-1);
 }
@@ -75,7 +75,7 @@ void _error(std::string fmt, ...)
 {
   va_list argptr;
   va_start(argptr, fmt);
-  _error(fmt.c_str(), argptr);
+  __logHelper(TERM_RED "[err]  ", fmt.c_str(), argptr);
   va_end(argptr);
 }
 
@@ -83,7 +83,7 @@ void _warn(std::string fmt, ...)
 {
   va_list argptr;
   va_start(argptr, fmt);
-  _warn(fmt.c_str(), argptr);
+  __logHelper(TERM_YELLOW "[warn] ", fmt.c_str(), argptr);
   va_end(argptr);
 }
 
@@ -91,7 +91,7 @@ void _log(std::string fmt, ...)
 {
   va_list argptr;
   va_start(argptr, fmt);
-  _log(fmt.c_str(), argptr);
+  __logHelper(TERM_BLUE "[info] ", fmt.c_str(), argptr);
   va_end(argptr);
 }
 
@@ -99,20 +99,26 @@ void _debug(std::string fmt, ...)
 {
   va_list argptr;
   va_start(argptr, fmt);
-  _debug(fmt.c_str(), argptr);
+  __logHelper("[dbg]  ", fmt.c_str(), argptr);
   va_end(argptr);
 }
 
 void __logHelper(const char *header, const char *fmt, va_list argptr)
 {
   // TODO: This can be cleaned up and modified to a single stream
+  va_list consoleArgs;
+  va_copy(consoleArgs, argptr);
   printf("%s %s%s", timestamp(), header, TERM_DEFAULT);
-  vprintf(fmt, argptr);
+  vprintf(fmt, consoleArgs);
+  va_end(consoleArgs);
   printf("\n");
 
   if (LOG_TO_FILE) {
+    va_list fileArgs;
+    va_copy(fileArgs, argptr);
     fprintf(logger, "%s %s%s", timestamp(), header, TERM_DEFAULT);
-    vfprintf(logger, fmt, argptr);
+    vfprintf(logger, fmt, fileArgs);
+    va_end(fileArgs);
     fprintf(logger, "\n");
     fflush(logger);
   }

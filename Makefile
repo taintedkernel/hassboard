@@ -1,6 +1,6 @@
 SRC_DIR = src
 
-.PHONY: all build check clean nokill sim rpi test-animation test-mqtt test-widget
+.PHONY: all build check clean nokill sim rpi test-animation test-mqtt test-widget test-logger
 
 all:
 	$(MAKE) -C $(SRC_DIR) all
@@ -19,6 +19,9 @@ test-mqtt:
 
 test-widget:
 	$(MAKE) -C $(SRC_DIR) test-widget
+
+test-logger:
+	$(MAKE) -C $(SRC_DIR) test-logger
 
 sim rpi:
 	$(MAKE) -C $(SRC_DIR) TARGET=$@ all

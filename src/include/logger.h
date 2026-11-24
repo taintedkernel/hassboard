@@ -10,8 +10,12 @@
 #define TERM_BLUE     "\033[1;34m"
 #define TERM_DEFAULT  "\033[0m"
 
+#ifndef LOG_TO_FILE
 #define LOG_TO_FILE   false
+#endif
+#ifndef LOG_PATH
 #define LOG_PATH      "/dev/shm/smartgirder.log"
+#endif
 
 #define __METHOD__          methodName(__PRETTY_FUNCTION__, "")
 #define __METHOD_ARG__(arg) methodName(__PRETTY_FUNCTION__, arg)
