@@ -11,9 +11,24 @@ void DashboardWidget::setText(char *) {}
 int DashboardWidget::renderText() { return 0; }
 void DashboardWidget::checkUpdate() {}
 void DashboardWidget::render() {}
+void DashboardWidget::renderIcon() {}
+
+void DashboardWidget::updateIcon(std::string)
+{
+  static std::array<uint8_t, 32 * 25 * 3> image{};
+  image.fill(16);
+  iWidth = 32;
+  iHeight = 25;
+  iImage = image.data();
+}
 
 void _debug(const char *, ...) {}
-void _error(const char *, ...) { std::abort(); }
+void _warn(const char *, ...) {}
+void _warn(std::string, ...) {}
+void _error(const char *format, ...) {
+  if (strcmp(format, "unable to find storm image %s") != 0)
+    std::abort();
+}
 void _error(std::string, ...) { std::abort(); }
 std::string methodName(const std::string& method, std::string) { return method; }
 
@@ -90,11 +105,27 @@ void testColorPalettes()
   }
 }
 
+void testWeatherImageReplacement()
+{
+  static WeatherWidget widget("weather-image-test");
+  const weatherType conditions[] = {
+    WEATHER_CLOUDY, WEATHER_CLOUDY, WEATHER_RAINY, WEATHER_POURING,
+    WEATHER_CLOUDY, WEATHER_RAINY
+  };
+  for (unsigned iteration = 0; iteration < 1000; ++iteration) {
+    for (auto condition : conditions) {
+      widget.updateWeather(condition);
+      widget.doImageUpdate();
+    }
+  }
+}
+
 int main()
 {
   testInactiveAnimation();
   testDropPopulation<RainAnimation>(WEATHER_RAINY);
   testDropPopulation<PouringAnimation>(WEATHER_POURING);
   testColorPalettes();
-  std::cout << "Animation checks passed: inactive updates, drop caps, palettes, and replacement stress.\n";
+  testWeatherImageReplacement();
+  std::cout << "Animation checks passed: inactive updates, drop caps, palettes, drop replacement, and weather image replacement.\n";
 }

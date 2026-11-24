@@ -446,7 +446,7 @@ private:
   // General configuration
   weatherType weather;
   AnimatedConfig aConf;
-  const uint8_t *iImageOrig;
+  const uint8_t *iImageOrig = nullptr;
 
   // Animations & management
   LightningRainAnimation aStorm;
@@ -502,7 +502,7 @@ public:
     // Make a copy of our icon image
     // Used in animation as a "background layer" reference
     if (iImageOrig)
-      delete iImageOrig;
+      delete[] iImageOrig;
 
     auto size = iWidth * iHeight * 3;
     iImageOrig = new uint8_t[size];

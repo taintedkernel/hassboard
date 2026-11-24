@@ -58,7 +58,7 @@ test-animation: $(ANIMATION_TEST)
 
 $(ANIMATION_TEST): ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp $(wildcard include/*.h)
 	@mkdir -p $(@D)
-	$(CXX) -D_SIMULATE -I./include -I../rpi-rgb-led-matrix/include $(SANITIZER_TEST_FLAGS) ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp -o $@
+	$(CXX) -D_SIMULATE -I./include -I../rpi-rgb-led-matrix/include $(LIBPNG_CFLAGS) $(SANITIZER_TEST_FLAGS) ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp -o $@ $(LIBPNG_LDFLAGS)
 
 test-mqtt: $(MQTT_TEST)
 	ASAN_OPTIONS=detect_leaks=1 ./$(MQTT_TEST)
