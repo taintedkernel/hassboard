@@ -23,7 +23,7 @@ using namespace std::chrono;
 uint16_t cloudsLocal[ICON_SZ], cloudsSunLocal[ICON_SZ];
 uint16_t sunLocal[ICON_SZ], cloudsShowersLocal[ICON_SZ];
 
-milliseconds refreshDelay = 5s, refreshActiveDelay = 5s;
+milliseconds refreshDelay = 5s, refreshActiveDelay = 10s;
 
 extern bool daytime;
 extern uint8_t brightness;
