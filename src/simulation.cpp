@@ -2,12 +2,10 @@
 
 #ifdef _SIMULATE
 
-#include <mosquitto.h>
-#include <unistd.h>
-
-#include <cerrno>
 #include <cstdlib>
 #include <ctime>
+#include <memory>
+#include <utility>
 
 #include <wx/wx.h>
 #include <wx/sizer.h>
@@ -18,6 +16,7 @@
 #include "logger.h"
 #include "matrix.h"
 #include "mqtt.h"
+#include "simulationmqtt.h"
 #include "widgetmanager.h"
 
 #define SIM_UPDATE_INTERVAL_MS 5
@@ -31,12 +30,6 @@ extern WidgetManager widgets;
 using namespace std::chrono;
 
 Matrix *matrix;
-
-int msDuration(steady_clock::time_point start,
-  steady_clock::time_point end)
-{
-  return duration_cast<milliseconds>(end - start).count();
-}
 
 class RenderTimer : public wxTimer
 {
@@ -63,7 +56,7 @@ class Frame : public wxFrame
 private:
   RenderTimer* rTimer;
   wxTimer* loopTimer;
-  steady_clock::time_point startupTime;
+  std::unique_ptr<SimulationMqtt> mqttLoop;
 
 public:
   Frame() : wxFrame((wxFrame *)NULL, -1, wxT("SmartGirder Simulation"), wxDefaultPosition, wxSize(SIM_DISPLAY_WIDTH,SIM_DISPLAY_HEIGHT))
@@ -79,10 +72,13 @@ public:
 
     Show();
     rTimer->start();
-    startupTime = steady_clock::now();
   }
 
-  ~Frame() { delete rTimer; }
+  ~Frame() {
+    stopMqtt();
+    delete loopTimer;
+    delete rTimer;
+  }
 
   Matrix* getMatrix(void) { return matrix; }
 
@@ -90,40 +86,23 @@ public:
     loopTimer->Start(SIM_UPDATE_INTERVAL_MS);
   }
 
-  void mqttCheck()
+  bool startMqtt()
   {
-    int rc = mosquitto_loop(mqtt.client, 0, 1);
-    if (rc)
-    {
-      mqtt.connected = false;
+    mqttLoop = std::make_unique<SimulationMqtt>([this](SimulationMqtt::Callback callback) {
+      CallAfter(std::move(callback));
+    });
+    return mqttLoop->start();
+  }
 
-      _error("MQTT connection error, rc=%d", rc);
-      if (rc == MOSQ_ERR_ERRNO)
-      {
-        _error("got errno %d on system call", errno);
-        girderRunning = false;
-      }
-
-      _error("reconnecting");
-      sleep(MQTT_CONNECT_WAIT);
-      mosquitto_reconnect(mqtt.client);
-    }
+  void stopMqtt()
+  {
+    loopTimer->Stop();
+    rTimer->Stop();
+    mqttLoop.reset();
   }
 
   void mainLoop(wxCommandEvent& event)
   {
-    static auto mqttTime = steady_clock::now();
-    auto now = steady_clock::now();
-
-    if (msDuration(startupTime, now) < 1000) {
-      mqttCheck();
-      mqttTime = now;
-    }
-    else if (msDuration(mqttTime, now) > 1000) {
-      mqttCheck();
-      mqttTime = now;
-    }
-
     displayClock();
     widgets.checkResetUpdateBrightness(forceRefresh);
 
@@ -140,7 +119,8 @@ public:
 
   void onClose(wxCloseEvent& evt)
   {
-    rTimer->Stop();
+    girderRunning = false;
+    stopMqtt();
     evt.Skip();
   }
 
@@ -176,16 +156,10 @@ bool SmartGirder::OnInit()
   setupDashboard();
   matrix->Refresh();
 
-  mqtt.connected = false;
-  if (!createMqttClient())
-  {
-    _error("unable to build client, exiting");
-    girderRunning = false;
-  }
-  else
-  {
-    mosquitto_lib_init();
-    mqttConnect();
+  if (!frame->startMqtt()) {
+    _error("unable to start MQTT, exiting");
+    frame->Destroy();
+    return false;
   }
   frame->timerStart();
 

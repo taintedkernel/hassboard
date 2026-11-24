@@ -26,7 +26,7 @@ WX_CFLAGS ?= $(shell wx-config --cxxflags)
 WX_LDFLAGS ?= $(shell wx-config --libs)
 CPPFLAGS += -D_SIMULATE -I../rpi-rgb-led-matrix/include $(WX_CFLAGS)
 LDLIBS += $(WX_LDFLAGS)
-SOURCES += simulation.cpp matrix.cpp bdf-font.cpp
+SOURCES += simulation.cpp simulationmqtt.cpp matrix.cpp bdf-font.cpp
 else ifeq ($(TARGET),rpi)
 CPPFLAGS += -I$(RGB_MATRIX_DIR)/include
 LDFLAGS += -L$(RGB_MATRIX_DIR)/lib
@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget test-logger ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget test-logger test-simulation-mqtt ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -54,6 +54,7 @@ MQTT_TEST = ../build/tests/mqtt_test
 WIDGET_TEST = ../build/tests/widget_test
 LOGGER_TEST = ../build/tests/logger_test
 LOGGER_FILE_TEST = ../build/tests/logger_file_test
+SIMULATION_MQTT_TEST = ../build/tests/simulationmqtt_test
 SANITIZER_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
 
 test-animation: $(ANIMATION_TEST)
@@ -86,6 +87,13 @@ $(LOGGER_FILE_TEST): TEST_LOG_FLAGS = -DLOG_TO_FILE=true -DLOG_PATH='"/dev/null"
 $(LOGGER_TEST) $(LOGGER_FILE_TEST): ../tests/logger_test.cpp logger.cpp include/logger.h
 	@mkdir -p $(@D)
 	$(CXX) -I./include $(TEST_LOG_FLAGS) $(SANITIZER_TEST_FLAGS) ../tests/logger_test.cpp logger.cpp -o $@
+
+test-simulation-mqtt: $(SIMULATION_MQTT_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(SIMULATION_MQTT_TEST)
+
+$(SIMULATION_MQTT_TEST): ../tests/simulationmqtt_test.cpp simulationmqtt.cpp mqtt.cpp include/simulationmqtt.h include/mqtt.h include/logger.h
+	@mkdir -p $(@D)
+	$(CXX) -I./include $(SANITIZER_TEST_FLAGS) ../tests/simulationmqtt_test.cpp simulationmqtt.cpp mqtt.cpp -pthread -lmosquitto -o $@
 
 sim rpi:
 	$(MAKE) TARGET=$@ all

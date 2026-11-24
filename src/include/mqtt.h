@@ -53,6 +53,7 @@ struct st_mqttClient {
 // Prototype defs
 bool decodeMqttPayload(const struct mosquitto_message *, std::string &);
 bool parseMqttBrightness(const std::string &, uint8_t &);
+void mqttOnConnect(struct mosquitto *, void *, int);
 void mqttOnMessage(struct mosquitto *, void *, const struct mosquitto_message *);
 void showMessage(char *, char *);
 int createMqttClient();

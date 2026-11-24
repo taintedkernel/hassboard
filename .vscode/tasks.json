@@ -67,6 +67,15 @@
             "group": "test"
         },
         {
+            "label": "Test simulator MQTT lifecycle",
+            "type": "process",
+            "command": "make",
+            "args": ["test-simulation-mqtt", "TARGET=sim"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "test"
+        },
+        {
             "label": "Check Raspberry Pi sources",
             "type": "process",
             "command": "make",
