@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -51,6 +51,7 @@ check:
 
 ANIMATION_TEST = ../build/tests/animation_test
 MQTT_TEST = ../build/tests/mqtt_test
+WIDGET_TEST = ../build/tests/widget_test
 SANITIZER_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
 
 test-animation: $(ANIMATION_TEST)
@@ -66,6 +67,13 @@ test-mqtt: $(MQTT_TEST)
 $(MQTT_TEST): ../tests/mqtt_test.cpp mqtt.cpp include/mqtt.h include/logger.h
 	@mkdir -p $(@D)
 	$(CXX) -I./include $(SANITIZER_TEST_FLAGS) ../tests/mqtt_test.cpp mqtt.cpp -lmosquitto -o $@
+
+test-widget: $(WIDGET_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(WIDGET_TEST)
+
+$(WIDGET_TEST): ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp $(wildcard include/*.h)
+	@mkdir -p $(@D)
+	$(CXX) -I./include -I../rpi-rgb-led-matrix/include $(LIBPNG_CFLAGS) $(SANITIZER_TEST_FLAGS) -fno-sanitize=vptr ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp -o $@ $(LIBPNG_LDFLAGS)
 
 sim rpi:
 	$(MAKE) TARGET=$@ all

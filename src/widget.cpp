@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstring>
 #include <algorithm>
+#include <exception>
 
 #include <sys/stat.h>
 #include <stdio.h>
@@ -367,26 +368,29 @@ void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const char* iconFile)
 {
   png::image<png::rgb_pixel> image;
 
-  struct stat buffer;
-  if (stat(iconFile, &buffer) == 0) {
-    image.read(iconFile);
-  } else {
-    _error("image %s not found, using default", iconFile);
-    image.read("icons/clouds_unknown-1.0.png");
-  }
-
-  if (w > image.get_width() || h > image.get_height()) {
-    _error("setIconImage() dimension arguments larger then image size, aborting");
+  try {
+    struct stat buffer;
+    if (stat(iconFile, &buffer) == 0) {
+      image.read(iconFile);
+    } else {
+      _error("image %s not found, using default", iconFile);
+      image.read("icons/clouds_unknown-1.0.png");
+    }
+  } catch (const std::exception& error) {
+    _error("unable to load image %s: %s; keeping previous icon", iconFile, error.what());
     return;
   }
+
   if (w != image.get_width() || h != image.get_height()) {
-    _warn("setIconImage() dimensions smaller then image size, rendering may not match");
+    _error("image %s dimensions do not match requested %u x %u; keeping previous icon",
+        iconFile, unsigned(w), unsigned(h));
+    return;
   }
 
   // Allocate storage for new image format
   // TODO: Free old image?
   uint8_t *newImg = (uint8_t *)malloc(w * h * 3 * sizeof(uint8_t));
-  uint16_t idx = 0;
+  size_t idx = 0;
 
   if (newImg == NULL) {
     _error("unable to allocate buffer for icon, aborting");
