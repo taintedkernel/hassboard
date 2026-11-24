@@ -65,8 +65,8 @@ bool setupPhysicalDisplay(uint8_t configNum)
 
   // Settings for the primary, composite 128x64 panel
   if (configNum == 1 || configNum == 3) {
-    displaySettings.cols = DISPLAY_WIDTH >> 2;
-    displaySettings.rows = DISPLAY_HEIGHT >> 2;
+    displaySettings.cols = 64;
+    displaySettings.rows = 32;
     displaySettings.chain_length = CONFIG_MULTI_PANEL_COUNT;
     displaySettings.parallel = 1;
     displaySettings.pixel_mapper_config = "U-mapper";
@@ -76,8 +76,8 @@ bool setupPhysicalDisplay(uint8_t configNum)
   }
   // Settings for a 2nd smartgirder, single 128x64 panel
   else if (configNum == 2) {
-    displaySettings.cols = DISPLAY_WIDTH;
-    displaySettings.rows = DISPLAY_HEIGHT;
+    displaySettings.cols = 128;
+    displaySettings.rows = 64;
     displaySettings.row_address_type = 3;
     displaySettings.brightness = 50;
     displaySettings.pwm_lsb_nanoseconds = 50;
