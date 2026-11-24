@@ -40,6 +40,15 @@
             "group": "test"
         },
         {
+            "label": "Test MQTT payload validation",
+            "type": "process",
+            "command": "make",
+            "args": ["test-mqtt", "TARGET=sim"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "test"
+        },
+        {
             "label": "Check Raspberry Pi sources",
             "type": "process",
             "command": "make",

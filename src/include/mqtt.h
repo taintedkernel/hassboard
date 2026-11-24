@@ -2,6 +2,8 @@
 #define MQTT_H
 
 #include <mosquitto.h>
+#include <cstdint>
+#include <string>
 
 // MQTT topics
 #define HASS_OUT_TEMP       "homeassistant/sensor/outdoor_temperature/state"
@@ -30,6 +32,7 @@
 #define MQTT_CLIENT_ID_LEN      64
 #define MQTT_CONNECT_WAIT       1
 #define MQTT_CONNECT_WAIT_MAX   60
+#define MQTT_MAX_PAYLOAD_LEN    4096
 
 
 extern volatile bool girderRunning;
@@ -48,6 +51,8 @@ struct st_mqttClient {
 };
 
 // Prototype defs
+bool decodeMqttPayload(const struct mosquitto_message *, std::string &);
+bool parseMqttBrightness(const std::string &, uint8_t &);
 void mqttOnMessage(struct mosquitto *, void *, const struct mosquitto_message *);
 void showMessage(char *, char *);
 int createMqttClient();

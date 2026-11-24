@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi test-animation ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -50,14 +50,22 @@ check:
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fsyntax-only $(SOURCES)
 
 ANIMATION_TEST = ../build/tests/animation_test
-ANIMATION_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
+MQTT_TEST = ../build/tests/mqtt_test
+SANITIZER_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
 
 test-animation: $(ANIMATION_TEST)
 	ASAN_OPTIONS=detect_leaks=1 ./$(ANIMATION_TEST)
 
 $(ANIMATION_TEST): ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp $(wildcard include/*.h)
 	@mkdir -p $(@D)
-	$(CXX) -D_SIMULATE -I./include -I../rpi-rgb-led-matrix/include $(ANIMATION_TEST_FLAGS) ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp -o $@
+	$(CXX) -D_SIMULATE -I./include -I../rpi-rgb-led-matrix/include $(SANITIZER_TEST_FLAGS) ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp -o $@
+
+test-mqtt: $(MQTT_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(MQTT_TEST)
+
+$(MQTT_TEST): ../tests/mqtt_test.cpp mqtt.cpp include/mqtt.h include/logger.h
+	@mkdir -p $(@D)
+	$(CXX) -I./include $(SANITIZER_TEST_FLAGS) ../tests/mqtt_test.cpp mqtt.cpp -lmosquitto -o $@
 
 sim rpi:
 	$(MAKE) TARGET=$@ all

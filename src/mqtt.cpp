@@ -1,6 +1,7 @@
 #include "mqtt.h"
 #include "logger.h"
 
+#include <charconv>
 #include <cstring>
 
 #include <unistd.h>
@@ -12,6 +13,44 @@
 struct st_mqttClient mqtt;
 char *clientId;
 
+bool decodeMqttPayload(const struct mosquitto_message *message, std::string &payload)
+{
+  if (message == nullptr || message->topic == nullptr ||
+      message->payloadlen < 0 || message->payloadlen > MQTT_MAX_PAYLOAD_LEN ||
+      (message->payloadlen > 0 && message->payload == nullptr)) {
+    _error("ignoring invalid or oversized MQTT message");
+    return false;
+  }
+
+  if (message->payloadlen == 0 && strcmp(message->topic, WEATHER_ALERT) != 0 &&
+      strcmp(message->topic, CALENDAR_EVENT) != 0) {
+    _error("ignoring empty MQTT payload on %s", message->topic);
+    return false;
+  }
+
+  payload.clear();
+  if (message->payloadlen > 0)
+    payload.assign(static_cast<const char *>(message->payload), message->payloadlen);
+
+  if (payload.find('\0') != std::string::npos) {
+    _error("ignoring MQTT text payload containing a NUL byte");
+    return false;
+  }
+
+  return true;
+}
+
+bool parseMqttBrightness(const std::string &payload, uint8_t &value)
+{
+  int parsed;
+  auto result = std::from_chars(payload.data(), payload.data() + payload.size(), parsed);
+  if (result.ec != std::errc() || result.ptr != payload.data() + payload.size() ||
+      parsed < 0 || parsed > 100)
+    return false;
+
+  value = static_cast<uint8_t>(parsed);
+  return true;
+}
 
 void showMessage(char *topic, char *payload)
 {

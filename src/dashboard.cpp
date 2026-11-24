@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include <cstring>
+#include <string>
 
 
 char weatherCondition[WEATHER_MAX_LEN+1] = "";
@@ -224,18 +225,12 @@ void displayDashboard(bool force)
 // Callback after message arriving on topic
 void mqttOnMessage(struct mosquitto *mosq, void *obj, const struct mosquitto_message *msg)
 {
-  char *topic, *payload;
-  int length;
+  std::string payloadText;
+  if (!decodeMqttPayload(msg, payloadText))
+    return;
 
-  topic = msg->topic;
-  length = msg->payloadlen;
-  payload = (char *)msg->payload;
-
-  char payloadAsChars[length];
-  for (int i = 0; i < length; i++) {
-    payloadAsChars[i] = (char)payload[i];
-  }
-  payloadAsChars[length] = '\0';
+  char *topic = msg->topic;
+  char *payloadAsChars = payloadText.data();
 
   /*
   To add:
@@ -433,9 +428,12 @@ void mqttOnMessage(struct mosquitto *mosq, void *obj, const struct mosquitto_mes
   else if (strcmp(topic, SIGN_BRIGHTNESS) == 0)
   {
     showMessage(topic, payloadAsChars);
-    brightness = atoi((char*)payload);
-    if (brightness > 100)
-      brightness = 100;
+    uint8_t newBrightness;
+    if (!parseMqttBrightness(payloadText, newBrightness)) {
+      _error("ignoring invalid MQTT brightness; expected an integer from 0 to 100");
+      return;
+    }
+    brightness = newBrightness;
     setBrightness(brightness);
     displayDashboard(true);
   }
