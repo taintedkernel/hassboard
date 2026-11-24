@@ -174,7 +174,7 @@ uint8_t vGlyphWidth(const char glyph, GirderFont *font,
 }
 
 // Render a variable-width glyph to the matrix
-void renderGlyph(const char glyph, uint8_t x, uint8_t y,
+void renderGlyph(const char glyph, int x, int y,
                  GirderFont *font, Color color)
 {
   char buffer[2] = {glyph, '\0'};
@@ -259,11 +259,34 @@ uint16_t textRenderLength(const char *text, GirderFont *font)
   }
 
   // Remove trailing space
-  return length - 1;
+  return length == 0 ? 0 : length - 1;
+}
+
+size_t textFitLength(const char *text, GirderFont *font, bool variableWidth, size_t width)
+{
+  size_t position = 0;
+  size_t count = 0;
+  const bool defaultGlyphs = strcmp(font->name, FONT_DEFAULT_NAME) == 0;
+  const bool customGlyphs = defaultGlyphs || strcmp(font->name, FONT_SMALL_NAME) == 0;
+  for (; text[count] != '\0'; ++count) {
+    size_t glyphWidth = font->width + 1;
+    if (variableWidth) {
+      if (customGlyphs && text[count] == '.') glyphWidth = 1;
+      else if (customGlyphs && text[count] == ':') glyphWidth = 2;
+      else if (customGlyphs && text[count] == '/') glyphWidth = 4;
+      else if (defaultGlyphs && text[count] == char(176)) glyphWidth = 2;
+      else glyphWidth -= vGlyphOffset(text[count], font);
+    }
+
+    if (position + glyphWidth > width)
+      break;
+    position += variableWidth ? vGlyphWidth(text[count], font) : font->width + 1;
+  }
+  return count;
 }
 
 // Render text in color at (x,y)
-void drawText(uint8_t x, uint8_t y, Color color, const char *text,
+void drawText(int x, int y, Color color, const char *text,
               GirderFont *font, bool vWidth, bool debug)
 {
   if (font == NULL) {
@@ -278,13 +301,13 @@ void drawText(uint8_t x, uint8_t y, Color color, const char *text,
 
   if (vWidth)
   {
-    uint16_t xStart = x;
-    uint8_t textLen = strlen(text);
+    int xStart = x;
+    size_t textLen = strlen(text);
     // uint16_t renderLen = textRenderLength(text, font);
     // _debug("vstring='%s' len=%d renderLen=%d", text, textLen, renderLen);
 
     char glyph;
-    for (uint8_t idx = 0; idx < textLen; idx++)
+    for (size_t idx = 0; idx < textLen; idx++)
     {
       glyph = *(text + idx);
       // _debug("glyph: '%c'", glyph);

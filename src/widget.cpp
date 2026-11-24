@@ -182,6 +182,7 @@ void DashboardWidget::setText(char *text)
 {
   _debug("widget %s: setting text to: %s", name, text);
   strncpy(tData, text, WIDGET_TEXT_LEN);
+  tData[WIDGET_TEXT_LEN] = '\0';
 }
 
 // Set custom font
@@ -501,36 +502,38 @@ int DashboardWidget::renderText()
     return 0;
   }
 
-  /* Old text scroll code lived here */
-  uint8_t textLen = strlen(tData);
+  std::string text(tData, strnlen(tData, tVisibleSize));
+  if (text.empty())
+    return 0;
   uint16_t renderLen;
 
-  if (tVarWidth) {
-    renderLen = textRenderLength(tData, tFont);
-  } else {
-    // Font width set to width of rendered glyph
-    // without any padding, account for this
-    renderLen = textLen * (tFont->width + 1) - 1;
-  }
+  for (;;) {
+    if (tVarWidth)
+      renderLen = textRenderLength(text.c_str(), tFont);
+    else
+      renderLen = text.size() * (tFont->width + 1) - 1;
 
-  // Calculate positioning of text based on alignment
-  if (tAlign == ALIGN_RIGHT) {
-    offset = tX - renderLen - 2;
-  }
-  else if (tAlign == ALIGN_CENTER) {
-    offset = (tX / 2) - (renderLen / 2);
-  }
-  else if (tAlign == ALIGN_LEFT) {
-    offset = iWidth + WIDGET_ICON_TEXT_GAP;
-  }
-  else {
-    _error("unknown text alignment %d, not rendering", tAlign);
-    return 0;
-  }
+    if (tAlign == ALIGN_RIGHT)
+      offset = tX - renderLen - 2;
+    else if (tAlign == ALIGN_CENTER)
+      offset = (tX / 2) - (renderLen / 2);
+    else if (tAlign == ALIGN_LEFT)
+      offset = iWidth + WIDGET_ICON_TEXT_GAP;
+    else {
+      _error("unknown text alignment %d, not rendering", tAlign);
+      return 0;
+    }
 
-  if (offset < 0) {
-    _warn("text length during alignment exceeds limits, may be truncated");
-    offset = 0;
+    offset = std::max<int16_t>(offset, 0);
+    if (offset >= width)
+      return 0;
+
+    auto length = textFitLength(text.c_str(), tFont, tVarWidth, width - offset);
+    if (length == text.size())
+      break;
+    text.resize(length);
+    if (text.empty())
+      return 0;
   }
 
   // Calculate color, apply upper bound on channels
@@ -548,8 +551,8 @@ int DashboardWidget::renderText()
   if (debug && localDebug)
   {
     _debug("renderText(%s) = [%s]", name, tData);
-    _debug("- x,textX,len,renderLen,offset = %d, %d, %d, %d, %d",
-      widgetX, tX, textLen, renderLen, offset);
+    _debug("- x,textX,len,renderLen,offset = %d, %d, %zu, %d, %d",
+      widgetX, tX, text.size(), renderLen, offset);
 
     // yellow top-left
     matrix->SetPixel(widgetX + offset, widgetY, 64, 64, 0);
@@ -564,10 +567,10 @@ int DashboardWidget::renderText()
   // Call the custom text renderer, if set
   if (customTextRender)
     customTextRender(widgetX + offset, widgetY +
-        tY, color, tData, tFont, tVarWidth);
+      tY, color, text.c_str(), tFont, tVarWidth);
   else
     drawText(widgetX + offset, widgetY + tY, color,
-        tData, tFont, tVarWidth, debug);
+      text.c_str(), tFont, tVarWidth, debug);
 
   return 0;
 }

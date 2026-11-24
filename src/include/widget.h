@@ -30,7 +30,7 @@
 #define ICON_SZ                 800
 #define ICON_SZ_BYTES           ICON_SZ * sizeof(uint16_t)
 
-#define TEXT_RENDER_SIG         (uint8_t x, uint8_t y, Color color,\
+#define TEXT_RENDER_SIG         (int x, int y, Color color,\
     const char *text, GirderFont *font, bool vWidth)
 
 
@@ -74,8 +74,8 @@ protected:
   uint8_t tHeight = 0;
   uint8_t tBrightness = 0;
   uint8_t tTempBrightness = 0;
-  void (*customTextRender)TEXT_RENDER_SIG;
-  char tData[WIDGET_TEXT_LEN+1];
+  void (*customTextRender)TEXT_RENDER_SIG = nullptr;
+  char tData[WIDGET_TEXT_LEN+1] = {};
 
   // Text fonts/colors/data/etc
   GirderFont *tFont;
@@ -83,7 +83,7 @@ protected:
   rgb_matrix::Color tColor;
 
   uint8_t tAlign;
-  uint8_t tVisibleSize = 0;       // Visible text length on widget
+  uint16_t tVisibleSize = WIDGET_TEXT_LEN;
   bool tVarWidth = false;
 
   float tAlertLevel;

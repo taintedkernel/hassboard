@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <vector>
 #include <unistd.h>
 
 uint8_t brightness = 25;
@@ -17,13 +18,30 @@ uint32_t cycle = 0;
 Color colorBlack(0, 0, 0);
 Color colorDarkGrey(16, 16, 16);
 Color colorText(128, 128, 128);
-GirderFont *defaultFont = nullptr;
 rgb_matrix::RGBMatrix *matrix = nullptr;
+
+struct DrawnGlyph {
+  char glyph;
+  int x, y;
+};
+std::vector<DrawnGlyph> drawnGlyphs;
+
+namespace rgb_matrix {
+Font::Font() {}
+Font::~Font() {}
+bool Font::LoadFont(const char *) { return true; }
+int DrawText(Canvas *, const Font &, int x, int y, const Color &,
+    const Color *, const char *text, int)
+{
+  const int start = x;
+  for (; *text; ++text, x += 6)
+    drawnGlyphs.push_back({*text, x, y});
+  return x - start;
+}
+}
 
 void drawRect(uint16_t, uint16_t, uint16_t, uint16_t, Color) {}
 void drawIcon(int, int, int, int, const uint8_t *) {}
-void drawText(uint8_t, uint8_t, Color, const char *, GirderFont *, bool, bool) {}
-uint16_t textRenderLength(const char *, GirderFont *) { return 0; }
 
 class TestWidget : public DashboardWidget
 {
@@ -39,6 +57,17 @@ public:
   uint8_t imageWidth() const { return iWidth; }
   uint8_t imageHeight() const { return iHeight; }
   void restoreOriginal() { setIconImage(2, 2, original.data()); }
+  void configureText(GirderFont *font, uint8_t textWidth, bool variable, textAlignType align) {
+    setBounds(textWidth, 16);
+    setOrigin(20, 2);
+    setCustomTextConfig(textWidth, 0, colorText, align, font);
+    setVariableWidth(variable);
+    tAlertLevel = 0;
+    customTextRender = nullptr;
+  }
+  void assignText(std::string text) { setText(text.data()); }
+  void drawTextNow() { renderText(); }
+  unsigned visibleLimit() const { return tVisibleSize; }
 };
 
 void writePng(const char *filename, size_t width, size_t height)
@@ -182,6 +211,122 @@ void testPolymorphicDestruction()
   widget->setIconImage(2, 2, "exact.png");
 }
 
+std::string renderedText()
+{
+  std::string text;
+  for (const auto& glyph : drawnGlyphs)
+    text += glyph.glyph;
+  return text;
+}
+
+void testVisibleTextLimit()
+{
+  GirderFont font(GirderFont::FONT_DEFAULT);
+  std::unique_ptr<rgb_matrix::Font> fontStorage(font.font);
+  TestWidget widget;
+  widget.configureText(&font, 60, true, DashboardWidget::ALIGN_LEFT);
+  widget.setVisibleTextLength(5);
+  for (size_t length : {0, 4, 5, 6}) {
+    const std::string text(length, 'A');
+    widget.assignText(text);
+    drawnGlyphs.clear();
+    widget.drawTextNow();
+    assert(renderedText() == text.substr(0, 5));
+    assert(widget.getText() == text);
+  }
+
+  widget.setVisibleTextLength(0);
+  widget.assignText("AAAA");
+  drawnGlyphs.clear();
+  widget.drawTextNow();
+  assert(drawnGlyphs.empty());
+  widget.setVisibleTextLength(WIDGET_TEXT_LEN);
+  assert(widget.visibleLimit() == WIDGET_TEXT_LEN);
+  widget.setVisibleTextLength(65535);
+  assert(widget.visibleLimit() == WIDGET_TEXT_LEN);
+  const std::string fullText(WIDGET_TEXT_LEN, 'A');
+  widget.assignText(fullText);
+  drawnGlyphs.clear();
+  widget.drawTextNow();
+  assert(!drawnGlyphs.empty());
+  assert(widget.getText() == fullText);
+  assert(widget.getText()[WIDGET_TEXT_LEN] == '\0');
+}
+
+void testWidgetTextBounds()
+{
+  GirderFont font(GirderFont::FONT_DEFAULT);
+  std::unique_ptr<rgb_matrix::Font> fontStorage(font.font);
+  for (bool variable : {false, true}) {
+    for (auto align : {DashboardWidget::ALIGN_LEFT, DashboardWidget::ALIGN_CENTER,
+        DashboardWidget::ALIGN_RIGHT}) {
+      TestWidget widget;
+      widget.configureText(&font, 20, variable, align);
+      widget.setVisibleTextLength(20);
+      widget.assignText(std::string(20, 'A'));
+      drawnGlyphs.clear();
+      widget.drawTextNow();
+      assert(!drawnGlyphs.empty());
+      for (const auto& glyph : drawnGlyphs) {
+        assert(glyph.x >= 20);
+        assert(glyph.x + 6 <= 40);
+      }
+    }
+  }
+}
+
+void testTextCoordinateRange()
+{
+  GirderFont font(GirderFont::FONT_DEFAULT);
+  std::unique_ptr<rgb_matrix::Font> fontStorage(font.font);
+  assert(textRenderLength("", &font) == 0);
+  const std::string text(WIDGET_TEXT_LEN, 'A');
+  drawnGlyphs.clear();
+  drawText(250, 250, colorText, text.c_str(), &font, true);
+  assert(drawnGlyphs.size() == WIDGET_TEXT_LEN);
+  for (size_t index = 0; index < drawnGlyphs.size(); ++index) {
+    assert(drawnGlyphs[index].x == 250 + int(index * 6));
+    assert(drawnGlyphs[index].y == 258);
+  }
+}
+
+void customTextRenderer TEXT_RENDER_SIG
+{
+  drawText(x, y, color, text, font, vWidth);
+}
+
+void testCustomAndNarrowText()
+{
+  GirderFont font(GirderFont::FONT_DEFAULT);
+  std::unique_ptr<rgb_matrix::Font> fontStorage(font.font);
+  TestWidget widget;
+  widget.configureText(&font, 20, true, DashboardWidget::ALIGN_LEFT);
+  widget.setOrigin(250, 1);
+  widget.setVisibleTextLength(2);
+  widget.setCustomTextRender(customTextRenderer);
+  widget.assignText("AAAA");
+  drawnGlyphs.clear();
+  widget.drawTextNow();
+  assert(renderedText() == "AA");
+  assert(drawnGlyphs.front().x == 256);
+  for (const auto& glyph : drawnGlyphs)
+    assert(glyph.x + 6 <= 270);
+
+  for (uint8_t width : {0, 5}) {
+    widget.configureText(&font, width, true, DashboardWidget::ALIGN_RIGHT);
+    drawnGlyphs.clear();
+    widget.drawTextNow();
+    assert(drawnGlyphs.empty());
+  }
+  assert(textFitLength(".", &font, true, 1) == 1);
+  assert(textFitLength("AA", &font, true, 11) == 1);
+  assert(textFitLength("AA", &font, true, 12) == 2);
+
+  GirderFont large(GirderFont::FONT_LARGE);
+  std::unique_ptr<rgb_matrix::Font> largeStorage(large.font);
+  assert(textFitLength(".", &large, true, 1) == 0);
+}
+
 int main()
 {
   const auto originalPath = std::filesystem::current_path();
@@ -198,8 +343,12 @@ int main()
   testNumericUpdates();
   testIconReplacement();
   testPolymorphicDestruction();
+  testVisibleTextLimit();
+  testWidgetTextBounds();
+  testTextCoordinateRange();
+  testCustomAndNarrowText();
 
   std::filesystem::current_path(originalPath);
   std::filesystem::remove_all(sandbox);
-  std::cout << "Widget checks passed: PNG validation, numeric updates, and loaded/static icon replacement.\n";
+  std::cout << "Widget checks passed: PNG validation, update ownership, and bounded text layout.\n";
 }

@@ -3,6 +3,7 @@
 
 #include <graphics.h>
 #include <string.h>
+#include <cstddef>
 
 #define FONT_DEFAULT_FILE       "fonts/6x12.bdf"
 #define FONT_DEFAULT_NAME       "default"
@@ -88,7 +89,8 @@ public:
 };
 
 uint16_t textRenderLength(const char *text, GirderFont *font);
-void drawText(uint8_t, uint8_t, Color, const char *,
+size_t textFitLength(const char *text, GirderFont *font, bool variableWidth, size_t width);
+void drawText(int, int, Color, const char *,
               GirderFont* = NULL, bool = false, bool = false);
 
 #endif

@@ -74,9 +74,9 @@ $(MQTT_TEST): ../tests/mqtt_test.cpp mqtt.cpp include/mqtt.h include/logger.h
 test-widget: $(WIDGET_TEST)
 	ASAN_OPTIONS=detect_leaks=1 ./$(WIDGET_TEST)
 
-$(WIDGET_TEST): ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp $(wildcard include/*.h)
+$(WIDGET_TEST): ../tests/widget_test.cpp widget.cpp font.cpp logger.cpp datetime.cpp $(wildcard include/*.h)
 	@mkdir -p $(@D)
-	$(CXX) -I./include -I../rpi-rgb-led-matrix/include $(LIBPNG_CFLAGS) $(SANITIZER_TEST_FLAGS) -fno-sanitize=vptr ../tests/widget_test.cpp widget.cpp logger.cpp datetime.cpp -o $@ $(LIBPNG_LDFLAGS)
+	$(CXX) -I./include -I../rpi-rgb-led-matrix/include $(LIBPNG_CFLAGS) $(SANITIZER_TEST_FLAGS) -fno-sanitize=vptr ../tests/widget_test.cpp widget.cpp font.cpp logger.cpp datetime.cpp -o $@ $(LIBPNG_LDFLAGS)
 
 test-logger: $(LOGGER_TEST) $(LOGGER_FILE_TEST)
 	ASAN_OPTIONS=detect_leaks=1 ./$(LOGGER_TEST)
