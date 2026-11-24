@@ -76,7 +76,7 @@ void AnimatedWidget::setImageUpdatePeriod(milliseconds period) {
 }
 
 void AnimatedWidget::checkUpdate() {
-  if (imageUpdatePeriod > 0ms)
+  if (active && imageUpdatePeriod > 0ms)
     checkImageUpdate();
 }
 

@@ -1,0 +1,100 @@
+#include "weatherwidget.h"
+
+#include <array>
+#include <cassert>
+#include <cstdlib>
+#include <iostream>
+#include <set>
+
+DashboardWidget::DashboardWidget(const char *) {}
+void DashboardWidget::setText(char *) {}
+int DashboardWidget::renderText() { return 0; }
+void DashboardWidget::checkUpdate() {}
+void DashboardWidget::render() {}
+
+void _debug(const char *, ...) {}
+void _error(const char *, ...) { std::abort(); }
+void _error(std::string, ...) { std::abort(); }
+std::string methodName(const std::string& method, std::string) { return method; }
+
+class CountingWidget : public AnimatedWidget
+{
+public:
+  unsigned updates = 0;
+
+  CountingWidget() : AnimatedWidget("test") {
+    setImageUpdatePeriod(1ms);
+  }
+
+  void setVisible(bool visible) { active = visible; }
+  void doImageUpdate() override { ++updates; }
+};
+
+void testInactiveAnimation()
+{
+  CountingWidget widget;
+  widget.setVisible(false);
+  for (unsigned iteration = 0; iteration < 1000; ++iteration)
+    widget.checkUpdate();
+  assert(widget.updates == 0);
+
+  widget.setVisible(true);
+  widget.checkUpdate();
+  assert(widget.updates == 1);
+
+  widget.setVisible(false);
+  for (unsigned iteration = 0; iteration < 1000; ++iteration)
+    widget.checkUpdate();
+  assert(widget.updates == 1);
+}
+
+template <typename Animation>
+void testDropPopulation(weatherType weather)
+{
+  std::array<uint8_t, 32 * 25 * 3> image{};
+  std::array<uint8_t, 32 * 25 * 3> original{};
+  AnimatedConfig config(image.data(), original.data(), 32, 25, weather);
+  Animation animation;
+  animation.gen.seed(12345);
+  animation.config(config);
+  assert(animation.dropCount() == Animation::dropsStart);
+  assert(animation.columnDropHold.size() ==
+      size_t(animation.bounds.xBot - animation.bounds.xTop + 1));
+
+  for (unsigned frame = 0; frame < 10000; ++frame) {
+    animation.updateAnimation();
+    assert(animation.dropCount() <= Animation::dropsMax);
+  }
+  assert(animation.dropCount() == Animation::dropsMax);
+
+  animation.config(config);
+  assert(animation.dropCount() == Animation::dropsStart);
+}
+
+void testColorPalettes()
+{
+  for (auto weather : {WEATHER_RAINY, WEATHER_POURING, WEATHER_STORMY}) {
+    std::set<unsigned long> palette;
+    for (const auto& color : weatherColors(weather))
+      palette.insert(std::stoul(color, nullptr, 16));
+
+    std::set<unsigned long> sampled;
+    for (unsigned sample = 0; sample < 1000; ++sample) {
+      auto color = getRandomColor(weather);
+      unsigned long packed = (unsigned(color.r) << 16) |
+          (unsigned(color.g) << 8) | unsigned(color.b);
+      assert(palette.contains(packed));
+      sampled.insert(packed);
+    }
+    assert(sampled.size() > 1);
+  }
+}
+
+int main()
+{
+  testInactiveAnimation();
+  testDropPopulation<RainAnimation>(WEATHER_RAINY);
+  testDropPopulation<PouringAnimation>(WEATHER_POURING);
+  testColorPalettes();
+  std::cout << "Animation checks passed: inactive updates, drop caps, palettes, and replacement stress.\n";
+}

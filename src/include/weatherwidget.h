@@ -60,20 +60,18 @@ public:
   vector<uint8_t> columnDropHold;
   uint8_t maxDropAttempts = 50;
 
-  std::random_device rd;
-  std::mt19937 gen;
-  distrib *dropDistX, *dropDistY, *dropDistYCloud, *dropSize;
+  std::mt19937 gen{std::random_device{}()};
+  distrib dropDistX, dropDistY, dropDistYCloud, dropSize;
 
   // Initialize our seed & distribution sampling bounds
   RainAnimation()
   {
-    gen.seed(rd());
-    dropDistX = new distrib(bounds.xTop, bounds.xBot);
-    dropDistY = new distrib(bounds.yTop, bounds.yBot);
-    dropDistYCloud = new distrib(bounds.yTop - 5, bounds.yTop);
-    dropSize = new distrib(2, 3);
-    boundWidth = bounds.xBot - bounds.xTop;
-    columnDropHold = vector<uint8_t>(bounds.xBot - bounds.xTop, 0);
+    dropDistX = distrib(bounds.xTop, bounds.xBot);
+    dropDistY = distrib(bounds.yTop, bounds.yBot);
+    dropDistYCloud = distrib(bounds.yTop - 5, bounds.yTop);
+    dropSize = distrib(2, 3);
+    boundWidth = bounds.xBot - bounds.xTop + 1;
+    columnDropHold = vector<uint8_t>(boundWidth, 0);
   }
 
   // Functions to generate pixel coordinates from an index
@@ -101,16 +99,16 @@ public:
     // to change the random distribution bounds after each
     // attempt; may not be worth the effort.
     uint8_t count = 0;
-    uint8_t dX = (uint8_t)(*dropDistX)(gen);
+    uint8_t dX = (uint8_t)dropDistX(gen);
     while (columnDropHold[dX-bounds.xTop] > 0 &&
         (dX-bounds.xTop > 1 && columnDropHold[dX-bounds.xTop-1] > 0) &&
         (dX-bounds.xTop < bounds.xBot - bounds.xTop && columnDropHold[dX-bounds.xTop+1] > 0) &&
         count++ < maxDropAttempts) {
-      dX = (uint8_t)(*dropDistX)(gen);
+      dX = (uint8_t)dropDistX(gen);
     }
-    uint8_t size = (uint8_t)(*dropSize)(gen);
-    uint8_t dY = inCloud ? (uint8_t)(*dropDistYCloud)(gen) :
-        (uint8_t)(*dropDistY)(gen);
+    uint8_t size = (uint8_t)dropSize(gen);
+    uint8_t dY = inCloud ? (uint8_t)dropDistYCloud(gen) :
+      (uint8_t)dropDistY(gen);
 
     // _debug("RainAnimation::makeDrop(): choosing dX=%d, dY=%d, size=%d, iterations=%d", dX, dY, size, count);
 
@@ -184,10 +182,9 @@ public:
 class PouringAnimation : public RainAnimation
 {
 public:
-  static const uint8_t dropsMax = 28;
+  static const uint8_t dropsMax = 20;
   static const uint8_t dropsStart = 4;
-  static const uint8_t numDrops = 24;
-  const milliseconds pouringUpdatePeriodMs = 50ms;
+  const milliseconds pouringUpdatePeriodMs = 2ms;
 
   // Prepare an animation
   void config(AnimatedConfig& animConf)
@@ -199,7 +196,7 @@ public:
     configDrop(animConf);
 
     // Create some raindrops
-    for (auto i=0; i<numDrops; i++) {
+    for (auto i=0; i<dropsStart; i++) {
       addDrop(false);
     }
   }
@@ -217,7 +214,8 @@ public:
     for (uint16_t i=0; i<columnDropHold.size(); i++) {
       columnDropHold[i] = std::max(columnDropHold[i] - 1, 0);
     // for (auto i=0; i<dropsStart; i++) {
-      addDrop(true);
+      if (dropCount() < dropsMax)
+        addDrop(true);
     }
   }
 };
@@ -259,18 +257,17 @@ public:
   // const milliseconds imageRainPeriodMs = 200ms;
 
   uint16_t frame = 0;
-  std::random_device rd;
-  std::mt19937 gen;
-  distrib *dropDistX, *dropDistY, *dropDistYCloud, *dropSize;
+  std::mt19937 gen{std::random_device{}()};
+  distrib dropDistX, dropDistY, dropDistYCloud, dropSize;
   uint8_t *lImage;
   uint32_t lWidth, lHeight;
 
   LightningRainAnimation()
   {
-    dropDistX = new distrib(bounds.xTop, bounds.xBot);
-    dropDistY = new distrib(bounds.yTop, bounds.yBot);
-    dropDistYCloud = new distrib(bounds.yTop - 5, bounds.yTop);
-    dropSize = new distrib(2, 3);
+    dropDistX = distrib(bounds.xTop, bounds.xBot);
+    dropDistY = distrib(bounds.yTop, bounds.yBot);
+    dropDistYCloud = distrib(bounds.yTop - 5, bounds.yTop);
+    dropSize = distrib(2, 3);
 
     // Load lightning bolt image into buffer
     png::image<png::rgb_pixel> imagePNG;
@@ -313,10 +310,10 @@ public:
 
   GenericDrop* makeDrop(bool inCloud = true)
   {
-    auto dX = (uint8_t)(*dropDistX)(gen);
-    auto dY = inCloud ? (uint8_t)(*dropDistYCloud)(gen) :
-        (uint8_t)(*dropDistY)(gen);
-    auto size = (uint8_t)(*dropSize)(gen);
+    auto dX = (uint8_t)dropDistX(gen);
+    auto dY = inCloud ? (uint8_t)dropDistYCloud(gen) :
+      (uint8_t)dropDistY(gen);
+    auto size = (uint8_t)dropSize(gen);
 
     GenericDrop *drop = new GenericDrop(dropId++, conf);
     drop->init(dX, dY, size);
@@ -451,11 +448,6 @@ private:
   AnimatedConfig aConf;
   const uint8_t *iImageOrig;
 
-  // Animation timing
-  // float lastImageTime = 0;
-  milliseconds imageUpdatePeriod = FRAME_UPDATE_PERIOD_MS;
-  steady_clock::time_point lastAnimationUpdate = steady_clock::now();
-
   // Animations & management
   LightningRainAnimation aStorm;
   PouringAnimation aPouring;
@@ -563,16 +555,9 @@ public:
     if (!anim || !anim->isInit())
         return;
 
-    auto now = steady_clock::now();
-    if (duration_cast<milliseconds>
-        (now - lastAnimationUpdate) > milliseconds(100))
-    {
-      lastAnimationUpdate = now;
-      memcpy((void *)aConf.image, aConf.origImage, aConf.imgWidth * aConf.imgHeight * 3);
-      renderIcon();
-      anim->updateAnimation();
-      render();
-    }
+    memcpy((void *)aConf.image, aConf.origImage, aConf.imgWidth * aConf.imgHeight * 3);
+    anim->updateAnimation();
+    render();
   }
 };
 

@@ -12,10 +12,12 @@
 #include <time.h>
 
 #include <random>
+#include <memory>
 #include <string>
 #include <ranges>
 #include <tuple>
 #include <functional>
+#include <utility>
 
 using rgb_matrix::Color;
 using std::vector;
@@ -29,24 +31,26 @@ uint16_t imgIndex(uint8_t x, uint8_t y, uint8_t width) {
   return 3 * (y * width + x);
 }
 
-// Get a random color from a list of hex color
-// strings and return a rgb_matrix color
-rgb_matrix::Color getRandomColor(std::vector<string> colors)
+rgb_matrix::Color getRandomColor(weatherType weather)
 {
-  uint32_t colorNum;
+  static std::mt19937 gen(std::random_device{}());
+  static std::map<weatherType, vector<Color>> palettes;
 
-  std::random_device rd;
-  std::mt19937 gen(rd());
-  std::uniform_int_distribution<> distrib(0, colors.size()-1);
+  auto [palette, inserted] = palettes.try_emplace(weather);
+  if (inserted) {
+    for (const auto& hexColor : weatherColors(weather)) {
+      auto color = std::stoul(hexColor, nullptr, 16);
+      palette->second.emplace_back(
+          (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+    }
+  }
 
-  auto idx = distrib(gen);
-  sscanf(colors[idx].c_str(), "%x", &colorNum);
+  const auto& colors = palette->second;
+  if (colors.empty())
+    return Color();
 
-  auto red = (colorNum & 0xff0000) >> 0x10;
-  auto green = (colorNum & 0x00ff00) >> 0x08;
-  auto blue = (colorNum & 0x0000ff);
-
-  return rgb_matrix::Color(red, green, blue);
+  std::uniform_int_distribution<size_t> colorIndex(0, colors.size() - 1);
+  return colors[colorIndex(gen)];
 }
 
 /*
@@ -169,6 +173,7 @@ public:
   {
     // Set our base coordinates
     x = iX; y = iY;
+    pixels.reserve(pixelCount);
 
     // Sample random colors from our color list to use
     for (auto i = 0; i < pixelCount; i++)
@@ -178,9 +183,7 @@ public:
         Pixel(
           x + pixelGenX(i),
           y + pixelGenY(i),
-          i, getRandomColor(
-            weatherColors(weather)
-          )
+          i, getRandomColor(weather)
         )
       );
     }
@@ -277,7 +280,9 @@ public:
       return;
     }
 
-    drops.push_back(*makeDrop(inCloud));
+    std::unique_ptr<GenericDrop> drop(makeDrop(inCloud));
+    if (drop)
+      drops.push_back(std::move(*drop));
   }
 
   // Update our drop animation //

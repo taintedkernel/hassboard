@@ -31,6 +31,15 @@
             "group": "build"
         },
         {
+            "label": "Test animation optimizations",
+            "type": "process",
+            "command": "make",
+            "args": ["test-animation", "TARGET=sim"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "test"
+        },
+        {
             "label": "Check Raspberry Pi sources",
             "type": "process",
             "command": "make",

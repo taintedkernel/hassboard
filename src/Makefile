@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -49,11 +49,21 @@ build: ../smartgirder
 check:
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fsyntax-only $(SOURCES)
 
+ANIMATION_TEST = ../build/tests/animation_test
+ANIMATION_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
+
+test-animation: $(ANIMATION_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(ANIMATION_TEST)
+
+$(ANIMATION_TEST): ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp $(wildcard include/*.h)
+	@mkdir -p $(@D)
+	$(CXX) -D_SIMULATE -I./include -I../rpi-rgb-led-matrix/include $(ANIMATION_TEST_FLAGS) ../tests/animation_test.cpp dynamicwidget.cpp weather.cpp -o $@
+
 sim rpi:
 	$(MAKE) TARGET=$@ all
 
 clean:
-	rm -rf ../build/sim ../build/rpi
+	rm -rf ../build/sim ../build/rpi ../build/tests
 	rm -f *.o smartgirder
 
 ../smartgirder: $(BINARY)

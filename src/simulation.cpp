@@ -20,6 +20,9 @@
 #include "mqtt.h"
 #include "widgetmanager.h"
 
+#define SIM_UPDATE_INTERVAL_MS 5
+#define SIM_RENDER_INTERVAL_MS 16
+
 extern bool forceRefresh;
 extern volatile bool girderRunning;
 extern st_mqttClient mqtt;
@@ -51,7 +54,7 @@ public:
   }
 
   void start() {
-    wxTimer::Start(50);
+    wxTimer::Start(SIM_RENDER_INTERVAL_MS);
   }
 };
 
@@ -84,7 +87,7 @@ public:
   Matrix* getMatrix(void) { return matrix; }
 
   void timerStart() {
-    loopTimer->Start(50);
+    loopTimer->Start(SIM_UPDATE_INTERVAL_MS);
   }
 
   void mqttCheck()
