@@ -31,17 +31,14 @@ class TestWidget : public DashboardWidget
 
 public:
   TestWidget() : DashboardWidget("png-test") {
+    tData[0] = '\0';
     setIconImage(2, 2, original.data());
-  }
-
-  ~TestWidget() {
-    if (iImage != original.data())
-      std::free(const_cast<uint8_t *>(iImage));
   }
 
   const uint8_t *image() const { return iImage; }
   uint8_t imageWidth() const { return iWidth; }
   uint8_t imageHeight() const { return iHeight; }
+  void restoreOriginal() { setIconImage(2, 2, original.data()); }
 };
 
 void writePng(const char *filename, size_t width, size_t height)
@@ -139,6 +136,52 @@ void testFallbackImages()
   assert(widget.imageWidth() == 2 && widget.imageHeight() == 2);
 }
 
+void testNumericUpdates()
+{
+  TestWidget widget;
+  widget.setActive(false);
+  char temperature[] = "21.8";
+  char fractional[] = "1.25";
+
+  for (unsigned update = 0; update < 1000; ++update)
+    widget.updateText(temperature, tempIntHelper, false);
+  assert(strcmp(widget.getText(), "21") == 0);
+
+  for (unsigned update = 0; update < 1000; ++update)
+    widget.updateText(temperature, tempC2FHelper, false);
+  const char fahrenheit[] = {'7', '1', char(176), '\0'};
+  assert(strcmp(widget.getText(), fahrenheit) == 0);
+
+  for (unsigned update = 0; update < 1000; ++update)
+    widget.updateText(fractional, floatStrLen, false);
+  assert(strcmp(widget.getText(), "1.2") == 0);
+}
+
+void testIconReplacement()
+{
+  const std::array<uint16_t, 4> packed{0xf800, 0x07e0, 0x001f, 0xffff};
+  TestWidget widget;
+  for (unsigned update = 0; update < 1000; ++update) {
+    widget.setIconImage(2, 2, "exact.png");
+    assert(widget.image()[0] == 10 && widget.image()[1] == 20);
+    widget.setIconImage(2, 2, widget.image());
+    assert(widget.image()[0] == 10 && widget.image()[1] == 20);
+    widget.setIconImage(2, 2, "exact.png");
+    widget.setIconImage(2, 2, packed.data());
+    assert(widget.image()[0] == 248 && widget.image()[1] == 0);
+    widget.setIconImage(2, 2, packed.data());
+    widget.restoreOriginal();
+    widget.setIconImage(2, 2, "exact.png");
+    widget.restoreOriginal();
+  }
+}
+
+void testPolymorphicDestruction()
+{
+  std::unique_ptr<DashboardWidget> widget = std::make_unique<TestWidget>();
+  widget->setIconImage(2, 2, "exact.png");
+}
+
 int main()
 {
   const auto originalPath = std::filesystem::current_path();
@@ -152,8 +195,11 @@ int main()
   testLargeExactSize();
   testUnreadableImages();
   testFallbackImages();
+  testNumericUpdates();
+  testIconReplacement();
+  testPolymorphicDestruction();
 
   std::filesystem::current_path(originalPath);
   std::filesystem::remove_all(sandbox);
-  std::cout << "Widget PNG checks passed: exact sizes, rejected dimensions, and unreadable images.\n";
+  std::cout << "Widget checks passed: PNG validation, numeric updates, and loaded/static icon replacement.\n";
 }

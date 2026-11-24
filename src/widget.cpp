@@ -9,6 +9,8 @@
 #include <cstring>
 #include <algorithm>
 #include <exception>
+#include <new>
+#include <utility>
 
 #include <sys/stat.h>
 #include <stdio.h>
@@ -314,9 +316,8 @@ void DashboardWidget::updateText(char *data, char*(helperFunc)(char*), bool brig
   // char buffer[WIDGET_TEXT_LEN];
 
   // Dual-copy used here to prevent dupication of logic
-  char *updatedText = helperFunc(data);
-  updateText(updatedText, brighten);
-  // free(updatedText);
+  std::unique_ptr<char[]> updatedText(helperFunc(data));
+  updateText(updatedText.get(), brighten);
 }
 
 /* ----==== [ Icon Functions ] ====---- */
@@ -334,10 +335,10 @@ void DashboardWidget::setIconOrigin(uint8_t x, uint8_t y)
 void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const uint16_t *img)
 {
   // Allocate storage for new image format
-  uint8_t *rgb = new uint8_t[3];
-  uint8_t *newImg = (uint8_t *)malloc(w * h * 3 * sizeof(uint8_t));
+  uint8_t rgb[3];
+  std::unique_ptr<uint8_t[]> newImg(new (std::nothrow) uint8_t[w * h * 3]);
 
-  if (newImg == NULL || rgb == NULL) {
+  if (!newImg) {
     _error("unable to allocate buffer for icon, aborting");
     return;
   }
@@ -351,12 +352,16 @@ void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const uint16_t *img)
     newImg[dst++] = rgb[2];
   }
 
-  setIconImage(w, h, newImg);
+  setIconImage(w, h, newImg.get());
+  iImageOwned = std::move(newImg);
 }
 
 // Set widget icon and size
 void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const uint8_t *img)
 {
+  if (img != iImageOwned.get())
+    iImageOwned.reset();
+
   iWidth = w;
   iHeight = h;
   iImage = img;
@@ -388,11 +393,10 @@ void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const char* iconFile)
   }
 
   // Allocate storage for new image format
-  // TODO: Free old image?
-  uint8_t *newImg = (uint8_t *)malloc(w * h * 3 * sizeof(uint8_t));
+  std::unique_ptr<uint8_t[]> newImg(new (std::nothrow) uint8_t[w * h * 3]);
   size_t idx = 0;
 
-  if (newImg == NULL) {
+  if (!newImg) {
     _error("unable to allocate buffer for icon, aborting");
     return;
   }
@@ -407,7 +411,8 @@ void DashboardWidget::setIconImage(uint8_t w, uint8_t h, const char* iconFile)
     }
   }
 
-  setIconImage(w, h, newImg);
+  setIconImage(w, h, newImg.get());
+  iImageOwned = std::move(newImg);
 }
 
 // Call helper to determine icon, then render

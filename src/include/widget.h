@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include <string>
+#include <memory>
 
 
 #define WIDGET_NAME_LEN         32
@@ -96,6 +97,7 @@ protected:
   uint8_t iHeight = 0;
   uint8_t iBrightness = 0;
   uint8_t iTempBrightness = 0;
+  std::unique_ptr<uint8_t[]> iImageOwned;
   const uint8_t *iImage = NULL;
   char iData[WIDGET_DATA_LEN+1];  // Icon filename
 
@@ -114,6 +116,7 @@ protected:
 public:
   // Init / config
   DashboardWidget(const char *);
+  virtual ~DashboardWidget() = default;
 
   void setDebug(bool);
   void setActive(bool);
