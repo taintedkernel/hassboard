@@ -6,11 +6,13 @@
 #include <iostream>
 #include <set>
 
+unsigned renderCalls = 0;
+
 DashboardWidget::DashboardWidget(const char *) {}
 void DashboardWidget::setText(char *) {}
 int DashboardWidget::renderText() { return 0; }
 void DashboardWidget::checkUpdate() {}
-void DashboardWidget::render() {}
+void DashboardWidget::render() { ++renderCalls; }
 void DashboardWidget::renderIcon() {}
 
 void DashboardWidget::updateIcon(std::string)
@@ -120,6 +122,20 @@ void testWeatherImageReplacement()
   }
 }
 
+void testWeatherRenderThrottle()
+{
+  static WeatherWidget widget("weather-throttle-test");
+  widget.updateWeather(WEATHER_POURING);
+  const auto previousCalls = renderCalls;
+  const auto start = steady_clock::now();
+  for (unsigned attempt = 0; attempt < 1000; ++attempt)
+    widget.doImageUpdate();
+  const auto elapsed = duration_cast<milliseconds>(steady_clock::now() - start);
+  const auto rendered = renderCalls - previousCalls;
+  assert(rendered >= 1);
+  assert(rendered <= 1 + elapsed.count() / 100);
+}
+
 int main()
 {
   testInactiveAnimation();
@@ -127,5 +143,6 @@ int main()
   testDropPopulation<PouringAnimation>(WEATHER_POURING);
   testColorPalettes();
   testWeatherImageReplacement();
-  std::cout << "Animation checks passed: inactive updates, drop caps, palettes, drop replacement, and weather image replacement.\n";
+  testWeatherRenderThrottle();
+  std::cout << "Animation checks passed: inactive updates, drop caps, palettes, replacement, and 100 ms weather render throttle.\n";
 }

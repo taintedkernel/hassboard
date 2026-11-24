@@ -45,22 +45,32 @@ Pixel Matrix2Pixel(uint16_t x, uint16_t y) {
 }
 
 
-Matrix::Matrix(wxFrame *parent) : wxPanel(parent)
+Matrix::Matrix(wxFrame *parent) : wxPanel(parent),
+    cache(width, height, SIM_PIXEL_SIZE, [](Color color, int pixelSize) {
+      wxBitmap tile(pixelSize, pixelSize);
+      {
+        wxMemoryDC dc(tile);
+        dc.SetBackground(*wxBLACK_BRUSH);
+        dc.Clear();
+        dc.SetPen(*wxBLACK_PEN);
+        dc.SetBrush(wxBrush(wxColor(color.r, color.g, color.b)));
+        dc.DrawRectangle(0, 0, pixelSize - 1, pixelSize - 1);
+      }
+      const auto image = tile.ConvertToImage();
+      return std::vector<uint8_t>(image.GetData(),
+          image.GetData() + pixelSize * pixelSize * 3);
+    })
 {
-  grid = new rgb_matrix::Color[width * height];
-  updated = false;
-  SetBackgroundStyle(wxBG_STYLE_CUSTOM);
-  Clear();
+  SetBackgroundStyle(wxBG_STYLE_PAINT);
 }
 
-void Matrix::SetUpdated() { updated = true; }
-void Matrix::ClearUpdated() { updated = false; }
-bool Matrix::IsUpdated() { return updated; }
+void Matrix::SetUpdated() { cache.SetUpdated(); }
+void Matrix::ClearUpdated() { cache.ClearUpdated(); }
+bool Matrix::IsUpdated() { return cache.IsUpdated(); }
 
 void Matrix::Clear()
 {
-  memset((void *)grid, COLOR_DEFAULT_R, width * height * sizeof(uint8_t) * 3);
-  SetUpdated();
+  cache.Clear();
 }
 
 void Matrix::Fill(uint8_t red, uint8_t green, uint8_t blue) {
@@ -88,16 +98,12 @@ void Matrix::SetPixel(int x, int y,
   //     _debug("SetPixel(%d,%d) = (%d,%d,%d)", x, y, red, green, blue);
   // }
 
-  grid[x + y * width] = Color(red, green, blue);
-  SetUpdated();
+  cache.SetPixel(x, y, Color(red, green, blue));
 }
 
 rgb_matrix::Color* Matrix::GetPixel(int x, int y)
 {
-  if (x < 0 || x >= width) return NULL;
-  if (y < 0 || y >= height) return NULL;
-
-  return &grid[x + y * width];
+  return cache.GetPixel(x, y);
 }
 
 void Matrix::PaintEvent(wxPaintEvent& evt)
@@ -107,29 +113,50 @@ void Matrix::PaintEvent(wxPaintEvent& evt)
 
 void Matrix::PaintNow()
 {
-  wxAutoBufferedPaintDC dc(this);
-  // wxPaintDC dc(this);
+  wxPaintDC dc(this);
   Render(dc);
+}
+
+wxRect Matrix::UpdateCachedBitmap()
+{
+  const auto damage = cache.Update();
+  wxRect rectangle(damage.x, damage.y, damage.width, damage.height);
+  wxImage image(cache.RasterWidth(), cache.RasterHeight(), cache.Data(), true);
+  if (!cachedBitmap.IsOk()) {
+    cachedBitmap = wxBitmap(image);
+    return wxRect(0, 0, cache.RasterWidth(), cache.RasterHeight());
+  }
+  if (!rectangle.IsEmpty()) {
+    wxBitmap patch(image.GetSubImage(rectangle));
+    wxMemoryDC bitmapDC(cachedBitmap);
+    bitmapDC.DrawBitmap(patch, rectangle.x, rectangle.y, false);
+  }
+  return rectangle;
+}
+
+void Matrix::RefreshUpdated()
+{
+  if (!IsUpdated())
+    return;
+  const auto damage = UpdateCachedBitmap();
+  if (!damage.IsEmpty())
+    RefreshRect(damage, false);
 }
 
 void Matrix::Render(wxDC& dc)
 {
-  // if (!IsUpdated())
-  //   return;
+  if (!cachedBitmap.IsOk())
+    UpdateCachedBitmap();
+  dc.DrawBitmap(cachedBitmap, 0, 0, false);
 
-  dc.SetBackground(*wxBLACK_BRUSH);
-  dc.Clear();
-
-  for (uint16_t x = 0; x <= width; x++) {
-    for (uint16_t y = 0; y <= height; y++) {
-      // if (x % 10 == 0 && y % 10 == 0) {
-      //     setPixel(x, y, 64, 32, 32);
-      // }
-      DrawSquare(dc, x, y);
-    }
-  }
-
-  ClearUpdated();
+  const auto size = GetClientSize();
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(*wxBLACK_BRUSH);
+  if (size.x > cache.RasterWidth())
+    dc.DrawRectangle(cache.RasterWidth(), 0, size.x - cache.RasterWidth(), size.y);
+  if (size.y > cache.RasterHeight())
+    dc.DrawRectangle(0, cache.RasterHeight(), std::min(size.x, cache.RasterWidth()),
+        size.y - cache.RasterHeight());
 }
 
 void Matrix::DrawSquare(wxDC& dc, int mx, int my)

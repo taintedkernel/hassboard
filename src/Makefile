@@ -39,7 +39,7 @@ BUILD_DIR = ../build/$(TARGET)
 OBJECTS = $(SOURCES:%.cpp=$(BUILD_DIR)/%.o)
 BINARY = $(BUILD_DIR)/smartgirder
 
-.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget test-logger test-simulation-mqtt ../smartgirder
+.PHONY: all build check clean nokill smartgirder sim rpi test-animation test-mqtt test-widget test-logger test-simulation-mqtt test-matrix-cache test-matrix-cache-native ../smartgirder
 
 all: STOP_RUNNING = 1
 all: build
@@ -55,6 +55,8 @@ WIDGET_TEST = ../build/tests/widget_test
 LOGGER_TEST = ../build/tests/logger_test
 LOGGER_FILE_TEST = ../build/tests/logger_file_test
 SIMULATION_MQTT_TEST = ../build/tests/simulationmqtt_test
+MATRIX_CACHE_TEST = ../build/tests/matrixcache_test
+MATRIX_CACHE_NATIVE_TEST = ../build/tests/matrixcache_native_test
 SANITIZER_TEST_FLAGS = -std=c++20 -O1 -g -Wall -Wextra -Wno-unused-parameter -fno-omit-frame-pointer -fsanitize=address,undefined
 
 test-animation: $(ANIMATION_TEST)
@@ -94,6 +96,20 @@ test-simulation-mqtt: $(SIMULATION_MQTT_TEST)
 $(SIMULATION_MQTT_TEST): ../tests/simulationmqtt_test.cpp simulationmqtt.cpp mqtt.cpp include/simulationmqtt.h include/mqtt.h include/logger.h
 	@mkdir -p $(@D)
 	$(CXX) -I./include $(SANITIZER_TEST_FLAGS) ../tests/simulationmqtt_test.cpp simulationmqtt.cpp mqtt.cpp -pthread -lmosquitto -o $@
+
+test-matrix-cache: $(MATRIX_CACHE_TEST)
+	ASAN_OPTIONS=detect_leaks=1 ./$(MATRIX_CACHE_TEST)
+
+$(MATRIX_CACHE_TEST): ../tests/matrixcache_test.cpp include/matrixcache.h ../rpi-rgb-led-matrix/include/graphics.h
+	@mkdir -p $(@D)
+	$(CXX) -I./include -I../rpi-rgb-led-matrix/include $(SANITIZER_TEST_FLAGS) ../tests/matrixcache_test.cpp -o $@
+
+test-matrix-cache-native: $(MATRIX_CACHE_NATIVE_TEST)
+	ASAN_OPTIONS=detect_leaks=0 ./$(MATRIX_CACHE_NATIVE_TEST)
+
+$(MATRIX_CACHE_NATIVE_TEST): ../tests/matrixcache_test.cpp matrix.cpp bdf-font.cpp $(wildcard include/*.h)
+	@mkdir -p $(@D)
+	$(CXX) -D_SIMULATE -DMATRIX_CACHE_NATIVE -I./include -I../rpi-rgb-led-matrix/include $(WX_CFLAGS) $(SANITIZER_TEST_FLAGS) ../tests/matrixcache_test.cpp matrix.cpp bdf-font.cpp -o $@ $(WX_LDFLAGS)
 
 sim rpi:
 	$(MAKE) TARGET=$@ all

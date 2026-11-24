@@ -19,7 +19,7 @@
 #include "simulationmqtt.h"
 #include "widgetmanager.h"
 
-#define SIM_UPDATE_INTERVAL_MS 5
+#define SIM_UPDATE_INTERVAL_MS 16
 #define SIM_RENDER_INTERVAL_MS 16
 
 extern bool forceRefresh;
@@ -41,9 +41,7 @@ public:
   }
 
   void Notify() override {
-    if (matrix->IsUpdated()) {
-      matrix->Refresh();
-    }
+    matrix->RefreshUpdated();
   }
 
   void start() {

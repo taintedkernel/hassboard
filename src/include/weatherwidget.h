@@ -18,6 +18,8 @@
 #include <tuple>
 #include <functional>
 
+#define MINIMUM_RENDER_INTERVAL_MS 20ms
+
 using rgb_matrix::Color;
 using std::vector;
 using std::string;
@@ -182,7 +184,7 @@ public:
 class PouringAnimation : public RainAnimation
 {
 public:
-  static const uint8_t dropsMax = 20;
+  static const uint8_t dropsMax = 30;
   static const uint8_t dropsStart = 4;
   const milliseconds pouringUpdatePeriodMs = 2ms;
 
@@ -447,6 +449,8 @@ private:
   weatherType weather;
   AnimatedConfig aConf;
   const uint8_t *iImageOrig = nullptr;
+  static constexpr milliseconds minimumRenderInterval = MINIMUM_RENDER_INTERVAL_MS;
+  steady_clock::time_point lastRenderTime{};
 
   // Animations & management
   LightningRainAnimation aStorm;
@@ -554,6 +558,11 @@ public:
     auto anim = getAnimation(weather);
     if (!anim || !anim->isInit())
         return;
+
+    const auto now = steady_clock::now();
+    if (now - lastRenderTime < minimumRenderInterval)
+      return;
+    lastRenderTime = now;
 
     memcpy((void *)aConf.image, aConf.origImage, aConf.imgWidth * aConf.imgHeight * 3);
     anim->updateAnimation();

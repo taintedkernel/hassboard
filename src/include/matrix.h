@@ -9,6 +9,7 @@
 #include "graphics.h"
 
 #include "display.h"
+#include "matrixcache.h"
 
 using rgb_matrix::Color;
 
@@ -43,6 +44,7 @@ public:
 
     void PaintEvent(wxPaintEvent& evt);
     void PaintNow();
+    void RefreshUpdated();
     void Render(wxDC& dc);
     void DrawSquare(wxDC& dc, int mx, int my);
     void SetUpdated();
@@ -52,8 +54,9 @@ public:
     DECLARE_EVENT_TABLE()
 
 private:
-    Color *grid;
-    bool updated;
+    MatrixCache cache;
+    wxBitmap cachedBitmap;
+    wxRect UpdateCachedBitmap();
 };
 
 bool SetImage(int canvas_offset_x, int canvas_offset_y,
