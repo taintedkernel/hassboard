@@ -11,7 +11,7 @@
 #define HASS_OUT_PM25       "homeassistant/sensor/outdoor_pm_2_5um/state"
 #define HASS_LR_TEMP        "homeassistant/sensor/living_room_temperature/state"
 #define HASS_LR_DEW         "homeassistant/sensor/living_room_dew_point/state"
-#define HASS_OUT_WINDAVG      "homeassistant/sensor/tempest_station_wind_speed_average/state"
+#define HASS_OUT_WINDAVG    "homeassistant/sensor/tempest_station_wind_speed_average/state"
 #define HASS_OUT_WINDGUST   "homeassistant/sensor/tempest_station_wind_gust/state"
 #define HASS_OUT_PRECIP     "homeassistant/sensor/outdoor_precip_intensity/state"
 #define WEATHER_FC_TEMP     "weather/forecast/temperature"

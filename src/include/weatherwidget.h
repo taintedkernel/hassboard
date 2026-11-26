@@ -186,7 +186,7 @@ class PouringAnimation : public RainAnimation
 public:
   static const uint8_t dropsMax = 30;
   static const uint8_t dropsStart = 4;
-  const milliseconds pouringUpdatePeriodMs = 2ms;
+  const milliseconds pouringUpdatePeriodMs = 10ms;
 
   // Prepare an animation
   void config(AnimatedConfig& animConf)
@@ -221,33 +221,6 @@ public:
     }
   }
 };
-
-// class PouringAnimation : public RainAnimation
-// {
-// public:
-//   static const uint8_t numDrops = 24;
-//   const milliseconds pouringUpdatePeriodMs = 100ms;
-
-//   // How frequently we update our animation
-//   milliseconds getUpdatePeriod() {
-//     return milliseconds(pouringUpdatePeriodMs);
-//   }
-
-//   // Prepare an animation
-//   void config(AnimatedConfig& animConf)
-//   {
-//     // Set bounds for our rain animation, pass
-//     // config to parent DropAnimation class
-//     animConf.setBounds(bounds);
-//     animConf.setPixelGen(&pixelGenX, &pixelGenY);
-//     configDrop(animConf);
-
-//     // Create some raindrops
-//     for (auto i=0; i<numDrops; i++) {
-//       addDrop(false);
-//     }
-//   }
-// };
 
 class LightningRainAnimation :
     public DropAnimation, AnimationBase
