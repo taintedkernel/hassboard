@@ -16,6 +16,18 @@ std::vector<string> rainColors {
   "253aae", "2978e4", "3275cc", "367bb7"
 };
 
+std::vector<string> snowColors {
+  "b9b9b9", "444444", "626262", "393939", "484848",
+  "cdcdcd", "9e9e9e", "919191", "858585", "a0a0a0",
+  "d6d6d6", "6f6f6f", "6d6d6d", "565656"
+};
+
+std::vector<string> mixedPrecipitationColors = [] {
+  auto colors = snowColors;
+  colors.insert(colors.end(), rainColors.begin(), rainColors.end());
+  return colors;
+}();
+
 // Mapping between type and icon file
 #define X(TYPE, ICON, NWS, TIME) {TYPE, ICON},
 std::map<weatherType, string> weatherIconFn {
@@ -49,6 +61,9 @@ std::map<weatherType, std::vector<string>> weatherColorsAnim{
   {WEATHER_RAINY, rainColors},
   {WEATHER_POURING, rainColors},
   {WEATHER_STORMY, rainColors},
+  {WEATHER_SNOWY, snowColors},
+  {WEATHER_SNOWY_RAINY, mixedPrecipitationColors},
+  {WEATHER_RAINY_SNOWY, mixedPrecipitationColors},
 };
 
 // Mappings for animation drops

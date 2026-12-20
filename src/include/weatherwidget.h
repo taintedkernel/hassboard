@@ -12,6 +12,8 @@
 #include <string.h>
 #include <time.h>
 
+#include <algorithm>
+#include <cstdlib>
 #include <random>
 #include <string>
 #include <ranges>
@@ -372,34 +374,111 @@ public:
 // most of the heavy lifting.
 //
 class SnowAnimation :
-    public DropAnimation, AnimationBase
+    public DropAnimation, public AnimationBase
 {
 public:
-  static const uint8_t dropsMax = 12;
+  static const uint8_t dropsMax = 8;
   const Bounds bounds = Bounds(8, 15, 27, 23);
-  const milliseconds imageUpdatePeriodMs = 1200ms;
+  const milliseconds imageUpdatePeriodMs = 100ms;
+  std::mt19937 gen{std::random_device{}()};
+  distrib dropDistX{bounds.xTop + 1, bounds.xBot - 1};
+  distrib dropDistY{bounds.yTop, bounds.yBot};
+  distrib dropDistYCloud{bounds.yTop - 5, bounds.yTop - 1};
+  vector<uint8_t> columnDropHold =
+      vector<uint8_t>(bounds.xBot - bounds.xTop + 1, 0);
+
+  static int8_t pixelGenX(int8_t idx) {
+    static const int8_t offsets[] = {0, -1, 1, 0, 0};
+    return offsets[idx];
+  }
+
+  static int8_t pixelGenY(int8_t idx) {
+    static const int8_t offsets[] = {0, 0, 0, -1, 1};
+    return offsets[idx];
+  }
+
+  GenericDrop* makePrecipitation(bool inCloud, bool snow, uint8_t moveEvery)
+  {
+    vector<uint8_t> candidates;
+    uint8_t lowestHold = UINT8_MAX;
+    for (int x = dropDistX.min(); x <= dropDistX.max(); ++x) {
+      const auto hold = columnDropHold[x - bounds.xTop];
+      if (hold < lowestHold) {
+        lowestHold = hold;
+        candidates.clear();
+      }
+      if (hold == lowestHold)
+        candidates.push_back(x);
+    }
+    const auto x = candidates[distrib(0, candidates.size() - 1)(gen)];
+
+    // Favor columns away from recent spawns, while allowing reuse when full.
+    for (int offset = -2; offset <= 2; ++offset) {
+      const int column = x + offset;
+      if (column < bounds.xTop || column > bounds.xBot)
+        continue;
+      const uint8_t hold = 8 - 3 * std::abs(offset);
+      auto& currentHold = columnDropHold[column - bounds.xTop];
+      currentHold = std::max(currentHold, hold);
+    }
+
+    AnimatedConfig dropConf = conf;
+    dropConf.weather = snow ? WEATHER_SNOWY : WEATHER_RAINY;
+    dropConf.setPixelGen(snow ? &pixelGenX : &RainAnimation::pixelGenX,
+                         snow ? &pixelGenY : &RainAnimation::pixelGenY);
+
+    auto drop = new GenericDrop(dropId++, dropConf, moveEvery);
+    drop->init(x,
+        inCloud ? dropDistYCloud(gen) : dropDistY(gen), snow ? 5 : 3);
+    return drop;
+  }
+
+  GenericDrop* makeDrop(bool inCloud = true) override {
+    return makePrecipitation(inCloud, true, 1);
+  }
 
   // Prepare an animation
-  void config(AnimatedConfig& animConf)
+  void config(AnimatedConfig& animConf) override
   {
-    // Set bounds for our rain animation, pass
-    // config to parent DropAnimation class
     animConf.setBounds(bounds);
     configDrop(animConf);
-
-    // Create some drops
-    for (auto i=0; i<dropsMax; i++) {
-      addDrop();
-    }
+    std::fill(columnDropHold.begin(), columnDropHold.end(), 0);
+    for (auto i = 0; i < dropsMax; ++i)
+      addDrop(false);
   }
 
   // How frequently we update our animation
-  milliseconds getUpdatePeriod() {
+  milliseconds getUpdatePeriod() override {
     return milliseconds(imageUpdatePeriodMs);
   }
 
-  void updateAnimation() {
+  void updateAnimation() override {
+    for (auto& hold : columnDropHold)
+      if (hold > 0)
+        --hold;
     updateDropAnimation();
+  }
+};
+
+class SnowyRainAnimation : public SnowAnimation
+{
+  bool nextSnow = true;
+  const milliseconds imageUpdatePeriodMs = 100ms;
+
+public:
+  void config(AnimatedConfig& animConf) override {
+    nextSnow = true;
+    SnowAnimation::config(animConf);
+  }
+
+  GenericDrop* makeDrop(bool inCloud = true) override {
+    const bool snow = nextSnow;
+    nextSnow = !nextSnow;
+    return makePrecipitation(inCloud, snow, snow ? 2 : 1);
+  }
+
+  milliseconds getUpdatePeriod() override {
+    return imageUpdatePeriodMs;
   }
 };
 
@@ -429,6 +508,8 @@ private:
   LightningRainAnimation aStorm;
   PouringAnimation aPouring;
   RainAnimation aRain;
+  SnowAnimation aSnow;
+  SnowyRainAnimation aSnowyRain;
   SunAnimation aSun;
   std::map<weatherType, AnimationBase*> animationMap;
 
@@ -436,6 +517,9 @@ public:
   WeatherWidget(const char *name) : AnimatedWidget(name) {
     animationMap[WEATHER_POURING] = (AnimationBase*)&aPouring;
     animationMap[WEATHER_RAINY] = (AnimationBase*)&aRain;
+    animationMap[WEATHER_SNOWY] = &aSnow;
+    animationMap[WEATHER_SNOWY_RAINY] = &aSnowyRain;
+    animationMap[WEATHER_RAINY_SNOWY] = &aSnowyRain;
     animationMap[WEATHER_SUNNY] = (AnimationBase*)&aSun;
     animationMap[WEATHER_STORMY] = (AnimationBase*)&aStorm;
   }
@@ -472,9 +556,10 @@ public:
     }
 
     weather = newWeather;
-    updateIcon(
-        weatherIconLookup(weather)
-    );
+    // The snow icons contain static precipitation; use their cloud-only counterpart.
+    const bool animatedSnow = weather == WEATHER_SNOWY ||
+        weather == WEATHER_SNOWY_RAINY || weather == WEATHER_RAINY_SNOWY;
+    updateIcon(animatedSnow ? ICON_WEATHER_RAINY : weatherIconLookup(weather));
 
     // Make a copy of our icon image
     // Used in animation as a "background layer" reference

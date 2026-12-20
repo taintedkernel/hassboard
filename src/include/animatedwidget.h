@@ -157,11 +157,12 @@ class GenericDrop : public AnimatedConfig
 {
 private:
   uint8_t x, y, id;
+  uint8_t moveEvery, moveFrame = 0;
   vector<Pixel> pixels;
 
 public:
-  GenericDrop(uint8_t id, const AnimatedConfig& conf) :
-      AnimatedConfig(conf), id(id) {}
+  GenericDrop(uint8_t id, const AnimatedConfig& conf, uint8_t moveEvery = 1) :
+      AnimatedConfig(conf), id(id), moveEvery(moveEvery) {}
 
   auto size() {
     return pixels.size();
@@ -204,6 +205,12 @@ public:
   // outside of our bounds
   void move()
   {
+    if (++moveFrame < moveEvery) {
+      render();
+      return;
+    }
+    moveFrame = 0;
+
     vector<Pixel>::iterator pxl;
 
     // Clear pixels (copy data from original image)
