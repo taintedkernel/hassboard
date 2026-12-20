@@ -1,8 +1,8 @@
 # hassboard
 
-A Raspberry Pi and Home Assistant-based RGB LED matrix display.
+A Raspberry Pi and Home Assistant-based RGB LED matrix display
 
-![Front image](./images/front-display.png)
+![Front image](./images/front-display.jpg)
 
 My old weather station had finally died, and I wanted a replacement that
 could bring together the sensors and other information I already had in Home

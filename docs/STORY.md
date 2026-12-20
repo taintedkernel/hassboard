@@ -2,6 +2,8 @@
 
 This project came about after a cheap, old weather station finally died on me. It never worked well and I wanted to replace it with a custom display, pulling in data from my various environmental sensors and a few other Home Assistant-based sources.
 
+![Front image](../images/front-display.jpg)
+
 ## Design
 
 There were a number of competing requirements I had, which ultimately resulted in the hardware chosen:
@@ -20,7 +22,7 @@ I looked through a few display technologies, but in the end only one seemed viab
 
 I stumbled across a project called [smartgirder](https://github.com/smartbutnot/smartgirder), which gave me the inspiration for this. Initial attempts to leverage a similar Arduino-based platform quickly revealed the performance limitations, so I found a Raspberry Pi HUB75 controller from Adafruit and proceeded with that route. The displays themselves are 4 individual 64x32 RGB LED matrixes combined to create a 128x64 display. I went with the smallest pitch I could find which was 2.5mm, to keep the overall project size manageable.
 
-![Front image](./images/wiring.jpg)
+![Wiring](../images/wiring.jpg)
 
 The nature of HUB75-based displays requires constant refreshing of pixel data and therefore is somewhat CPU intensive. Due to the desired low overall project size, I wanted to use a Raspberry Pi Zero for this. Unfortunately the original RPi Zero W, while easier to source, only has a single CPU core and thus some display glitches are occasionally visible while the background OS performs tasks. The Zero 2 W is the preferred hardware and thankfully I was able to obtain one, although with a significant amount of effort given this project started during the now-famous COVID supply-chain issues. A RPi 3 or 4 can also easily power this, and is what was used during development.
 
@@ -58,9 +60,11 @@ The icons and assets were mostly created by myself, or borrowed from freely avai
 
 Instead, I took a different approach and leveraged some procedural graphics. The animations themselves were simple enough; raindrops/snowflakes falling, lightning flashing, etc are all relatively basic and with this approach I would have the added benefit of some flexibility for the animations: it would be easy to have the raindrops fall at a different rate based upon the intensity of the rain for instance. This was also another excuse to tinker and play around further with C++ classes while also bringing back fond memories of doing the same as a kid in the 80's with DOS (320x240 @ 8-bit color isn't too far off from this...)
 
-![Prototype](./images/initial-prototype.jpg)
+![Prototype](../images/initial-prototype.jpg)
 
 I also added some features in the app to build on top of the rpi-rgb-led-matrix library, providing some custom font rendering; the default monospaced rendering was a bit too spacious given the resolution limitations. My additions provided the ability to render variable-width glyphs for a number of characters, which drastically improved the quality of the dashboard.
+
+![MVP](../images/first-mvp.jpg)
 
 ## Display & Visibility Improvements
 
