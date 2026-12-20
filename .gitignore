@@ -1,11 +1,22 @@
+# Credentials
+src/secrets.cpp
+
+# Upstream MIT-licensed file
+src/include/date.h
+
+# Build artifacts
 *.o
 *.sym
 *.log
 /build/
-smartgirder
 smartgirder.txt
+
+# Binary
+smartgirder
+
+# Various assets
 fonts/*
-icons/render/**
-rotary.py
-rotary2.py
-src/include/date.h
+
+# Testing/private files
+alpha/*
+private/*
