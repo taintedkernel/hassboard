@@ -18,5 +18,5 @@ smartgirder
 fonts/*
 
 # Testing/private files
-alpha/*
-private/*
+alpha/
+private/

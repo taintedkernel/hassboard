@@ -37,7 +37,7 @@ corner antialiasing, gaps, and colors. The tile palette is bounded to 4096
 entries. Pixel offsets, simulation timers, and animation timing are unchanged
 by the cache; Raspberry Pi GPIO rendering does not use it.
 
-The [raster tests](tests/matrixcache_test.cpp) run without a display:
+The [raster tests](../tests/matrixcache_test.cpp) run without a display:
 
 ```sh
 make test-matrix-cache TARGET=sim
@@ -74,7 +74,7 @@ make build TARGET=rpi
 
 Run with the GPIO permissions required by your matrix configuration. The final
 argument selects a panel configuration hard-coded in
-[`setupPhysicalDisplay`](src/display.cpp#L56):
+[`setupPhysicalDisplay`](../src/display.cpp#L56):
 
 - `1`: composite 128x64 display made from four 64x32 panels with a U-mapper.
 - `2`: single 128x64 panel.

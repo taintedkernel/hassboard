@@ -39,4 +39,5 @@ lightning, rather than a separate image for every frame.
 ## More
 
 For more on the decisions behind the project, see the [story](docs/STORY.md).
-Build and simulator instructions are in [development](docs/DEVELOPMENT.md).
+Start with the [getting started guide](docs/GETTING_STARTED.md); further build
+and simulator details are in [development](docs/DEVELOPMENT.md).
