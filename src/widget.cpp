@@ -590,6 +590,28 @@ void DashboardWidget::renderIcon()
       iHeight, iImage);
 }
 
+void DashboardWidget::renderIconChanges(
+    const uint8_t *previous, const uint8_t *background)
+{
+  if (!iInit || iImage == NULL) {
+    _error("renderIconChanges(%s) called without config and/or image, aborting", name);
+    return;
+  }
+  if (!active)
+    return;
+
+  for (int y = 0; y < iHeight; ++y) {
+    for (int x = 0; x < iWidth; ++x) {
+      const auto offset = 3 * (y * iWidth + x);
+      // Include unchanged animated pixels that may not have been displayed yet.
+      if (memcmp(previous + offset, background + offset, 3) != 0 ||
+          memcmp(iImage + offset, background + offset, 3) != 0) {
+        drawIcon(widgetX + iX + x, widgetY + iY + y, 1, 1, iImage + offset);
+      }
+    }
+  }
+}
+
 // Clear the icon
 void DashboardWidget::clearIcon()
 {

@@ -501,6 +501,8 @@ private:
   weatherType weather;
   AnimatedConfig aConf;
   const uint8_t *iImageOrig = nullptr;
+  vector<uint8_t> previousFrame;
+  bool firstAnimationFrame = false;
   static constexpr milliseconds minimumRenderInterval = MINIMUM_RENDER_INTERVAL_MS;
   steady_clock::time_point lastRenderTime{};
 
@@ -568,6 +570,7 @@ public:
 
     auto size = iWidth * iHeight * 3;
     iImageOrig = new uint8_t[size];
+    previousFrame.resize(size);
 
     if (!iImageOrig) {
       _error(__METHOD_ARG__(weatherStr(weather)));
@@ -588,6 +591,7 @@ public:
     if (auto anim = getAnimation(weather))
     {
       anim->config(aConf);
+      firstAnimationFrame = true;
       setImageUpdatePeriod(
           anim->getUpdatePeriod()
       );
@@ -614,7 +618,7 @@ public:
     // TODO: Check to see if animation is actually active/
     // visible (eg: background weather forecast widget)
     auto anim = getAnimation(weather);
-    if (!anim || !anim->isInit())
+    if (!active || !anim || !anim->isInit())
         return;
 
     const auto now = steady_clock::now();
@@ -622,9 +626,17 @@ public:
       return;
     lastRenderTime = now;
 
-    memcpy((void *)aConf.image, aConf.origImage, aConf.imgWidth * aConf.imgHeight * 3);
+    const auto size = aConf.imgWidth * aConf.imgHeight * 3;
+    memcpy(previousFrame.data(), aConf.image, size);
+    memcpy((void *)aConf.image, aConf.origImage, size);
     anim->updateAnimation();
-    render();
+    if (firstAnimationFrame) {
+      // Configuration may have changed pixels before the first frame.
+      renderIcon();
+      firstAnimationFrame = false;
+    } else {
+      renderIconChanges(previousFrame.data(), aConf.origImage);
+    }
   }
 };
 

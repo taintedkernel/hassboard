@@ -5,16 +5,28 @@
 #include <cstdlib>
 #include <iostream>
 #include <set>
+#include <thread>
 
 unsigned renderCalls = 0;
+unsigned fullRenderCalls = 0;
+unsigned iconRenderCalls = 0;
+unsigned incrementalRenderCalls = 0;
 std::string loadedIcon;
 
 DashboardWidget::DashboardWidget(const char *) {}
 void DashboardWidget::setText(char *) {}
+void DashboardWidget::setActive(bool visible) { active = visible; }
 int DashboardWidget::renderText() { return 0; }
 void DashboardWidget::checkUpdate() {}
-void DashboardWidget::render() { ++renderCalls; }
-void DashboardWidget::renderIcon() {}
+void DashboardWidget::render() { ++fullRenderCalls; }
+void DashboardWidget::renderIcon() {
+  ++renderCalls;
+  ++iconRenderCalls;
+}
+void DashboardWidget::renderIconChanges(const uint8_t *, const uint8_t *) {
+  ++renderCalls;
+  ++incrementalRenderCalls;
+}
 
 void DashboardWidget::updateIcon(std::string icon)
 {
@@ -311,6 +323,7 @@ void testWeatherRenderThrottle()
   static WeatherWidget widget("weather-throttle-test");
   widget.updateWeather(WEATHER_POURING);
   const auto previousCalls = renderCalls;
+  const auto previousFullCalls = fullRenderCalls;
   const auto start = steady_clock::now();
   for (unsigned attempt = 0; attempt < 1000; ++attempt)
     widget.doImageUpdate();
@@ -318,6 +331,28 @@ void testWeatherRenderThrottle()
   const auto rendered = renderCalls - previousCalls;
   assert(rendered >= 1);
   assert(rendered <= 1 + elapsed.count() / 100);
+  assert(fullRenderCalls == previousFullCalls);
+}
+
+void testInactiveWeatherAnimation()
+{
+  static WeatherWidget widget("inactive-weather-test");
+  widget.updateWeather(WEATHER_SNOWY);
+  widget.setActive(false);
+  const auto previousCalls = renderCalls;
+  const auto previousIconCalls = iconRenderCalls;
+  const auto previousIncrementalCalls = incrementalRenderCalls;
+  widget.doImageUpdate();
+  assert(renderCalls == previousCalls);
+
+  widget.setActive(true);
+  widget.doImageUpdate();
+  assert(renderCalls == previousCalls + 1);
+  assert(iconRenderCalls == previousIconCalls + 1);
+
+  std::this_thread::sleep_for(MINIMUM_RENDER_INTERVAL_MS + 5ms);
+  widget.doImageUpdate();
+  assert(incrementalRenderCalls == previousIncrementalCalls + 1);
 }
 
 int main()
@@ -337,5 +372,6 @@ int main()
   testSnowSpacing<SnowyRainAnimation>(WEATHER_RAINY_SNOWY);
   testWeatherImageReplacement();
   testWeatherRenderThrottle();
+  testInactiveWeatherAnimation();
   std::cout << "Animation checks passed: inactive updates, drop caps, palettes, snow spacing and movement, replacement, and weather render throttle.\n";
 }

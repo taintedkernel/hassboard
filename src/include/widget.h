@@ -164,6 +164,7 @@ public:
 protected:
   virtual int renderText();
   void renderIcon();
+  void renderIconChanges(const uint8_t *previous, const uint8_t *background);
 
 public:
   // Functions - Brightness adjustments

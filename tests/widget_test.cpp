@@ -26,6 +26,13 @@ struct DrawnGlyph {
 };
 std::vector<DrawnGlyph> drawnGlyphs;
 
+struct DrawnIcon {
+  int x, y, width, height;
+  std::array<uint8_t, 3> color;
+};
+std::vector<DrawnIcon> drawnIcons;
+unsigned clearedRects = 0;
+
 namespace rgb_matrix {
 Font::Font() {}
 Font::~Font() {}
@@ -40,8 +47,10 @@ int DrawText(Canvas *, const Font &, int x, int y, const Color &,
 }
 }
 
-void drawRect(uint16_t, uint16_t, uint16_t, uint16_t, Color) {}
-void drawIcon(int, int, int, int, const uint8_t *) {}
+void drawRect(uint16_t, uint16_t, uint16_t, uint16_t, Color) { ++clearedRects; }
+void drawIcon(int x, int y, int width, int height, const uint8_t *image) {
+  drawnIcons.push_back({x, y, width, height, {image[0], image[1], image[2]}});
+}
 
 class TestWidget : public DashboardWidget
 {
@@ -67,8 +76,53 @@ public:
   }
   void assignText(std::string text) { setText(text.data()); }
   void drawTextNow() { renderText(); }
+  void drawIconChanges(const uint8_t *previous, const uint8_t *background) {
+    renderIconChanges(previous, background);
+  }
   unsigned visibleLimit() const { return tVisibleSize; }
 };
+
+void testAnimatedIconUpdates()
+{
+  TestWidget widget;
+  widget.setOrigin(20, 2);
+  widget.setIconOrigin(3, 4);
+  const std::array<uint8_t, 18> background{
+      40,40,40, 0,0,0, 0,0,0,
+      0,0,0, 60,60,60, 40,40,40
+  };
+  const std::array<uint8_t, 18> previous{
+      40,40,40, 0,0,0, 10,20,30,
+      70,80,90, 50,50,50, 40,40,40
+  };
+  const std::array<uint8_t, 18> current{
+      40,40,40, 10,20,30, 0,0,0,
+      70,80,90, 60,60,60, 40,40,40
+  };
+  widget.setIconImage(3, 2, current.data());
+  drawnIcons.clear();
+  clearedRects = 0;
+  drawnGlyphs.clear();
+  widget.drawIconChanges(previous.data(), background.data());
+
+  assert(clearedRects == 0 && drawnGlyphs.empty());
+  assert(drawnIcons.size() == 4);
+  assert(drawnIcons[0].x == 24 && drawnIcons[0].y == 6);
+  assert((drawnIcons[0].color == std::array<uint8_t, 3>{10,20,30}));
+  assert(drawnIcons[1].x == 25 && drawnIcons[1].y == 6);
+  assert((drawnIcons[1].color == std::array<uint8_t, 3>{0,0,0}));
+  assert(drawnIcons[2].x == 23 && drawnIcons[2].y == 7);
+  assert((drawnIcons[2].color == std::array<uint8_t, 3>{70,80,90}));
+  assert(drawnIcons[3].x == 24 && drawnIcons[3].y == 7);
+  assert((drawnIcons[3].color == std::array<uint8_t, 3>{60,60,60}));
+  for (const auto& icon : drawnIcons)
+    assert(icon.width == 1 && icon.height == 1);
+
+  drawnIcons.clear();
+  widget.setActive(false);
+  widget.drawIconChanges(previous.data(), background.data());
+  assert(drawnIcons.empty());
+}
 
 void writePng(const char *filename, size_t width, size_t height)
 {
@@ -342,6 +396,7 @@ int main()
   testFallbackImages();
   testNumericUpdates();
   testIconReplacement();
+  testAnimatedIconUpdates();
   testPolymorphicDestruction();
   testVisibleTextLimit();
   testWidgetTextBounds();
